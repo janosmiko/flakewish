@@ -1,0 +1,96 @@
+@font-face { font-family: "Grenze Gotisch"; src: url(fonts/gotisch-latin.woff2) format("woff2"); font-weight: 100 900; font-display: swap; }
+@font-face { font-family: "Grenze Gotisch"; src: url(fonts/gotisch-latin-ext.woff2) format("woff2"); font-weight: 100 900; font-display: swap; unicode-range: U+0100-02AF, U+1E00-1EFF, U+20A0-20CF; }
+@font-face { font-family: Grenze; src: url(fonts/grenze-latin.woff2) format("woff2"); font-display: swap; }
+@font-face { font-family: Grenze; src: url(fonts/grenze-latin-ext.woff2) format("woff2"); font-display: swap; unicode-range: U+0100-02AF, U+1E00-1EFF, U+20A0-20CF; }
+
+:root {
+  --paper: #edf1ee;
+  --prussian: #123f70;
+  --deep: #0a2a4d;
+  --wash: #56789a;
+  --crystal: #f9fcfb;
+  color-scheme: light;
+}
+
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+
+body {
+  margin: 0;
+  min-height: 100svh;
+  display: grid;
+  grid-template-rows: 1fr auto;
+  background: var(--paper);
+  color: var(--deep);
+  font: 1.25rem/1.45 Grenze, Georgia, serif;
+}
+
+main {
+  width: min(100%, 78rem);
+  margin: auto;
+  padding: clamp(1rem, 3vw, 2.5rem);
+  display: grid;
+  grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr);
+  gap: clamp(1.5rem, 5vw, 4.5rem);
+  align-items: center;
+}
+
+.print { position: relative; aspect-ratio: 1; width: min(100%, 82svh); justify-self: center; }
+.print svg { position: absolute; inset: 0; width: 100%; height: 100%; }
+.wash rect { fill: var(--prussian); }
+#flake { padding: 11%; fill: none; stroke: var(--crystal); stroke-linecap: round; stroke-linejoin: round; --grow: 0.5s; }
+#flake.slow { --grow: 3s; }
+#flake path { stroke-dasharray: 1; animation: grow 0.45s calc(var(--at) * var(--grow)) ease-out backwards; }
+#flake.slow path { animation-duration: 1.1s; }
+#flake .plate { fill: rgb(249 252 251 / 0.22); }
+
+@keyframes grow {
+  from { stroke-dashoffset: 1; opacity: 0; fill-opacity: 0; }
+  1% { opacity: 1; }
+}
+
+h1, #to {
+  font-family: "Grenze Gotisch", Grenze, Georgia, serif;
+  line-height: 1;
+  color: var(--prussian);
+}
+h1 { margin: 0; font-size: clamp(2.2rem, 4vw, 3.2rem); font-weight: 400; }
+
+input, textarea { width: 100%; color: inherit; background: none; border: 0; border-radius: 0; font: inherit; }
+#to { padding: 0.1em 0; font-size: clamp(3.6rem, 8vw, 6.4rem); font-weight: 600; border-bottom: 3px solid var(--prussian); }
+textarea { display: block; padding: 0.4rem 0; border-bottom: 1px solid var(--wash); resize: vertical; }
+::placeholder { color: var(--wash); opacity: 1; }
+form p { margin: 1rem 0 1.6rem; max-width: 34ch; }
+
+.actions { display: flex; flex-wrap: wrap; gap: 0.75rem; margin-top: 1.5rem; }
+button, .button {
+  display: inline-block;
+  padding: 0.6rem 1.4rem 0.7rem;
+  border: 2px solid var(--prussian);
+  border-radius: 3px;
+  background: var(--prussian);
+  color: var(--crystal);
+  font: inherit;
+  text-decoration: none;
+  cursor: pointer;
+}
+#share { background: none; color: var(--prussian); }
+button:hover, .button:hover { background: var(--deep); color: var(--crystal); }
+form #status { min-height: 1.45em; margin: 0.75rem 0; overflow-wrap: anywhere; }
+form .small { margin: 0; font-size: 1.05rem; }
+
+#wish h1 { font-size: clamp(3.4rem, 7vw, 6rem); font-weight: 600; overflow-wrap: anywhere; }
+#wish-message { margin: 1.5rem 0 2.5rem; font-size: 1.6rem; white-space: pre-line; overflow-wrap: anywhere; }
+
+footer { padding: 1rem 1.5rem 1.5rem; text-align: center; font-size: 1.05rem; }
+footer a { color: var(--prussian); }
+:focus-visible { outline: 3px solid var(--wash); outline-offset: 4px; }
+
+@media (max-width: 52rem) {
+  main { grid-template-columns: minmax(0, 1fr); gap: 1rem; }
+  .print { width: min(100%, 48svh); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  #flake path { animation: none; }
+}
