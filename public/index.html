@@ -1,11 +1,11 @@
 <!doctype html>
-<html lang="en" data-ink="blue">
+<html lang="en" data-ink="blue" data-theme="winter">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Flakewish: a snowflake for every name</title>
+  <title>Flakewish: a unique snowflake for every name</title>
   <meta name="description" content="Type a name, get the one snowflake that belongs to it, and send it with a winter wish.">
-  <meta name="theme-color" content="#edf1ee">
+  <meta name="theme-color" content="#f3f5f1">
   <meta property="og:type" content="website">
   <meta property="og:title" content="Someone sent you a snowflake">
   <meta property="og:description" content="Open it to see the one that belongs to your name.">
@@ -27,32 +27,53 @@
     <div class="print">
       <svg class="wash" viewBox="0 0 400 400" preserveAspectRatio="none" aria-hidden="true">
         <filter id="brush" x="-10%" y="-10%" width="120%" height="120%">
-          <feTurbulence type="fractalNoise" baseFrequency="0.012 0.11" numOctaves="3" seed="4"/>
+          <feTurbulence type="fractalNoise" baseFrequency="0.014 0.034" numOctaves="2" seed="4"/>
           <feDisplacementMap in="SourceGraphic" scale="34" xChannelSelector="R" yChannelSelector="G"/>
         </filter>
         <rect x="16" y="16" width="368" height="368" filter="url(#brush)"/>
+      </svg>
+      <svg class="decor xmas" viewBox="0 0 400 400" aria-hidden="true">
+        <g id="sprigs"><path d="M350 48Q300 34 248 42M344.1 46.4L330.4 53.6M344.1 46.4L335.6 33.5M338.2 45L325.1 52.3M338.2 45L329.6 32.7M332.3 43.7L319.8 51.1M332.3 43.7L323.7 32.1M326.4 42.6L314.5 50M326.4 42.6L317.8 31.6M320.4 41.7L309.2 49M320.4 41.7L311.9 31.3M314.5 40.9L303.9 48.2M314.5 40.9L306 31.1M308.5 40.2L298.5 47.5M308.5 40.2L300.2 31M302.5 39.7L293.1 46.9M302.5 39.7L294.3 31.1M296.5 39.3L287.7 46.5M296.5 39.3L288.5 31.3M290.5 39.1L282.3 46.2M290.5 39.1L282.6 31.7M284.5 39.1L276.8 46M284.5 39.1L276.8 32.2M278.4 39.2L271.3 45.9M278.4 39.2L271 32.8M272.4 39.5L265.8 46M272.4 39.5L265.2 33.6M266.3 39.9L260.2 46.2M266.3 39.9L259.4 34.5M260.2 40.4L254.7 46.5M260.2 40.4L253.6 35.6M254.1 41.1L249.1 47M254.1 41.1L247.8 36.7M248 42L243.4 47.6M248 42L242 38M350 48Q364 80 356 116M352.4 53.9L364.2 59.9M352.4 53.9L347.5 66.2M354.4 59.8L365.2 66.2M354.4 59.8L349.1 71.2M356 65.8L365.9 72.4M356 65.8L350.4 76.3M357.3 71.8L366.2 78.6M357.3 71.8L351.4 81.4M358.2 77.9L366.1 84.8M358.2 77.9L352.2 86.5M358.7 84.1L365.7 90.9M358.7 84.1L352.7 91.8M358.9 90.3L365 97.1M358.9 90.3L352.9 97.1M358.7 96.7L364 103.2M358.7 96.7L352.8 102.6M358.2 103L362.7 109.3M358.2 103L352.4 108.2M357.3 109.5L361.1 115.4M357.3 109.5L351.8 113.9M356 116L359.1 121.5M356 116L350.9 119.7"/><path class="berry" d="M352 46h0M341 55h0M355 59h0"/></g>
+        <use href="#sprigs" transform="matrix(-1 0 0 1 400 0)"/>
+        <use href="#sprigs" transform="matrix(1 0 0 -1 0 400)"/>
+        <use href="#sprigs" transform="rotate(180 200 200)"/>
+      </svg>
+      <svg class="decor newyear" viewBox="0 0 400 400" aria-hidden="true">
+        <g><path d="M338.8 67.8L361.4 72.4M337.4 71L348 78.2M335 73.5L347.7 92.7M331.7 74.8L334.2 87.4M328.2 74.8L323.6 97.4M325 73.4L317.8 84M322.5 71L303.3 83.7M321.2 67.7L308.6 70.2M321.2 64.2L298.6 59.6M322.6 61L312 53.8M325 58.5L312.3 39.3M328.3 57.2L325.8 44.6M331.8 57.2L336.4 34.6M335 58.6L342.2 48M337.5 61L356.7 48.3M338.8 64.3L351.4 61.8"/><path class="spark" d="M366.3 73.4h0M352.2 80.9h0M350.4 96.8h0M335.1 92.3h0M322.6 102.3h0M315.1 88.2h0M299.2 86.4h0M303.7 71.1h0M293.7 58.6h0M307.8 51.1h0M309.6 35.2h0M324.9 39.7h0M337.4 29.7h0M344.9 43.8h0M360.8 45.6h0M356.3 60.9h0"/></g>
+        <g><path d="M73.1 73.4L91.5 77.2M71.8 76.4L80.1 82.7M69.3 78.5L77.8 95.1M66.2 79.3L66.4 89.7M63 78.6L55.3 95.7M60.4 76.7L52.5 83.4M58.9 73.8L40.8 78.4M58.9 70.6L48.7 68.5M60.2 67.6L45.3 56.3M62.7 65.5L57.9 56.3M65.8 64.7L65.4 46M69 65.4L73.3 55.9M71.6 67.3L85.9 55.3M73.1 70.2L83.1 67.6"/><path class="spark" d="M96.4 78.2h0M84.1 85.7h0M80.1 99.6h0M66.6 94.7h0M53.2 100.2h0M48.6 86.6h0M36 79.6h0M43.8 67.5h0M41.3 53.3h0M55.7 51.8h0M65.2 41h0M75.3 51.3h0M89.8 52.1h0M88 66.4h0"/></g>
+        <g><path d="M73.1 329.8L96.3 334.6M71.7 333.2L82.6 340.5M69.1 335.7L82.2 355.5M65.8 337.1L68.3 350M62.2 337.1L57.4 360.3M58.8 335.7L51.5 346.6M56.3 333.1L36.5 346.2M54.9 329.8L42 332.3M54.9 326.2L31.7 321.4M56.3 322.8L45.4 315.5M58.9 320.3L45.8 300.5M62.2 318.9L59.7 306M65.8 318.9L70.6 295.7M69.2 320.3L76.5 309.4M71.7 322.9L91.5 309.8M73.1 326.2L86 323.7"/><path class="spark" d="M101.2 335.5h0M86.8 343.3h0M85 359.7h0M69.3 354.9h0M56.5 365.2h0M48.7 350.8h0M32.3 349h0M37.1 333.3h0M26.8 320.5h0M41.2 312.7h0M43 296.3h0M58.7 301.1h0M71.5 290.8h0M79.3 305.2h0M95.7 307h0M90.9 322.7h0"/></g>
+        <g><path d="M342.9 335.4L360.5 339M341.6 338.2L349.5 344.3M339.2 340.2L347.4 356.3M336.2 341L336.4 351M333.1 340.4L325.7 356.8M330.6 338.5L323 344.9M329.2 335.7L311.8 340.2M329.1 332.6L319.3 330.6M330.4 329.8L316.1 318.9M332.8 327.8L328.3 318.9M335.8 327L335.4 309M338.9 327.6L343 318.5M341.4 329.5L355.2 317.9M342.8 332.3L352.5 329.8"/><path class="spark" d="M365.4 340h0M353.5 347.3h0M349.7 360.7h0M336.5 356h0M323.6 361.3h0M319.1 348.1h0M306.9 341.4h0M314.4 329.6h0M312.1 315.9h0M326 314.4h0M335.3 304h0M345.1 314h0M359 314.7h0M357.3 328.6h0"/></g>
+        <g><path d="M114.5 42.5L120.8 43.8M113.4 44.1L115.4 47.1M111.5 44.5L110.2 50.8M109.9 43.4L106.9 45.4M109.5 41.5L103.2 40.2M110.6 39.9L108.6 36.9M112.5 39.5L113.8 33.2M114.1 40.6L117.1 38.6"/><path class="spark" d="M125.7 44.8h0M118.1 51.3h0M109.2 55.7h0M102.7 48.1h0M98.3 39.2h0M105.9 32.7h0M114.8 28.3h0M121.3 35.9h0"/></g>
+        <g><path d="M292.2 364.4L297.8 365.6M291.2 365.9L293 368.5M289.6 366.2L288.4 371.8M288.1 365.2L285.5 367M287.8 363.6L282.2 362.4M288.8 362.1L287 359.5M290.4 361.8L291.6 356.2M291.9 362.8L294.5 361"/><path class="spark" d="M302.7 366.6h0M295.8 372.7h0M287.4 376.7h0M281.3 369.8h0M277.3 361.4h0M284.2 355.3h0M292.6 351.3h0M298.7 358.2h0"/></g>
       </svg>
       <svg id="flake" viewBox="-116 -116 232 232" role="img"></svg>
     </div>
 
     <form id="make" hidden>
-      <h1><label for="to" data-i18n="heading">A snowflake for</label></h1>
+      <h1><label for="to" data-i18n="heading">A unique snowflake for</label></h1>
       <input id="to" name="to" required maxlength="40" placeholder="Anna" autocomplete="off" spellcheck="false">
-      <p data-i18n="intro">Every name grows its own snowflake.</p>
-      <label for="msg" data-i18n="wish">Your wish</label>
-      <textarea id="msg" name="msg" rows="2" maxlength="280" data-i18n-placeholder="wishExample"></textarea>
-
-      <fieldset id="inks">
-        <legend data-i18n="colour">Color</legend>
-      </fieldset>
-
-      <details>
-        <summary data-i18n="mutate">Change the snowflake</summary>
+      <p id="intro"></p>
+      <fieldset>
+        <legend data-i18n="mutate">Drag the dots to reshape the snowflake</legend>
         <div class="mutators">
-          <label><span data-i18n="branches">Branches</span><input type="range" name="branches"></label>
-          <label><span data-i18n="twigs">Twigs</span><input type="range" name="twigs"></label>
-          <label><span data-i18n="centre">Center</span><input type="range" name="centre"></label>
-          <label><span data-i18n="weight">Thickness</span><input type="range" name="weight"></label>
+          <div class="axes">
+            <label class="up" for="twigs"><svg class="arrow" viewBox="0 0 12 12" aria-hidden="true"><path d="M6 11V1.5M2 5.5l4-4 4 4"/></svg><span data-i18n="twigs">Twigs</span></label>
+            <div class="pad">
+              <svg class="knob" viewBox="-16 -16 32 32" aria-hidden="true"><circle r="16"/><path d="M0-9V9M-7.8-4.5 7.8 4.5M-7.8 4.5 7.8-4.5"/></svg>
+              <input type="range" id="branches" name="branches">
+              <input type="range" id="twigs" name="twigs" aria-orientation="vertical">
+            </div>
+            <label class="right" for="branches"><span data-i18n="branches">Branches</span><svg class="arrow" viewBox="0 0 12 12" aria-hidden="true"><path d="M1 6h9.5M6.5 2l4 4-4 4"/></svg></label>
+          </div>
+          <div class="axes">
+            <label class="up" for="weight"><svg class="arrow" viewBox="0 0 12 12" aria-hidden="true"><path d="M6 11V1.5M2 5.5l4-4 4 4"/></svg><span data-i18n="weight">Thickness</span></label>
+            <div class="pad">
+              <svg class="knob" viewBox="-16 -16 32 32" aria-hidden="true"><circle r="16"/><path d="M0-9V9M-7.8-4.5 7.8 4.5M-7.8 4.5 7.8-4.5"/></svg>
+              <input type="range" id="centre" name="centre">
+              <input type="range" id="weight" name="weight" aria-orientation="vertical">
+            </div>
+            <label class="right" for="centre"><span data-i18n="centre">Center</span><svg class="arrow" viewBox="0 0 12 12" aria-hidden="true"><path d="M1 6h9.5M6.5 2l4 4-4 4"/></svg></label>
+          </div>
           <label><span data-i18n="outline">Outline</span>
             <select name="outline">
               <option value="0" data-i18n="outlineStar">Star</option>
@@ -71,13 +92,27 @@
           <button id="surprise" type="button" data-i18n="surprise">Surprise me</button>
           <button id="reset" type="button" data-i18n="reset">Reset</button>
         </div>
-      </details>
+      </fieldset>
+
+      <label for="msg" data-i18n="wish">Your wish</label>
+      <textarea id="msg" name="msg" rows="2" maxlength="280"></textarea>
+
+      <fieldset id="themes">
+        <legend data-i18n="theme">Theme</legend>
+        <label class="chip"><input type="radio" name="theme" value="winter" checked><span data-i18n="winter">Winter</span></label>
+        <label class="chip"><input type="radio" name="theme" value="xmas"><span data-i18n="xmas">Christmas</span></label>
+        <label class="chip"><input type="radio" name="theme" value="newyear"><span data-i18n="newyear">New Year</span></label>
+      </fieldset>
+
+      <fieldset id="inks">
+        <legend data-i18n="colour">Color</legend>
+      </fieldset>
 
       <div class="actions">
         <button id="copy" data-i18n="copy">Copy link</button>
         <button id="share" type="button" data-i18n="share" hidden>Share</button>
+        <p id="status" role="status"></p>
       </div>
-      <p id="status" role="status"></p>
       <p class="small" data-i18n="privacy">The name and the wish travel inside the link. This site never receives them.</p>
     </form>
 

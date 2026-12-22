@@ -3,6 +3,9 @@ export const MAX_MESSAGE = 280;
 
 export const INKS = ["blue", "pine", "berry", "night", "plum", "copper"];
 
+// Each theme starts with its own ink. The link still carries the ink that the sender chose.
+export const THEMES = { winter: "blue", xmas: "pine", newyear: "night" };
+
 // Every value is a whole number so that the link stays short. Weight is in tenths.
 export const MUTATORS = {
   branches: { key: "b", min: 3, max: 10 },
@@ -53,10 +56,11 @@ export function flakeFor(name, mutations = {}) {
   const pick = (size) => Math.floor(rnd() * size);
 
   const arm = [];
-  const add = (points, width, closed = false) => arm.push({ points, width, closed, at: Math.hypot(...points[0]) / 100 });
-  const addPair = (points, width, closed) => {
-    add(points, width, closed);
-    add(points.map(([x, y]) => [x, -y]), width, closed);
+  const add = (key, points, width, closed = false) =>
+    arm.push({ key, points, width, closed, at: Math.hypot(...points[0]) / 100 });
+  const addPair = (key, points, width, closed) => {
+    add(`${key}:up`, points, width, closed);
+    add(`${key}:down`, points.map(([x, y]) => [x, -y]), width, closed);
   };
 
   const own = { centre: between(9, 24), weight: 10 * between(1.8, 3.2), branches: Math.round(between(4, 8)) };
@@ -81,50 +85,51 @@ export function flakeFor(name, mutations = {}) {
   const start = core + offset;
   const gap = (end - start) / (count - 1);
 
-  add([[0, 0], [100, 0]], armWidth);
+  add("stem", [[0, 0], [100, 0]], armWidth);
 
   for (let i = 0; i < count; i++) {
     const r = start + gap * i;
     // A branch meets its mirror image from the next arm at length r.
     const length = Math.min(0.88 * r, 1.05 * (104 - r)) * profile(i / (count - 1)) * jitter[i];
     const along = (s) => [r + s / 2, s * SIN60];
-    addPair([[r, 0], along(length)], branchWidth);
+    addPair(`branch:${i}`, [[r, 0], along(length)], branchWidth);
 
     for (let j = 1; j <= twigs && length > 14; j++) {
       const s = (length * (j + 0.4)) / (twigs + 1.2);
       const [x, y] = along(s);
       const twig = Math.min(0.42 * gap, 0.6 * (length - s) + 2);
-      addPair([[x, y], [x + twig, y]], branchWidth * 0.6);
+      addPair(`twig:${i}:${j}:out`, [[x, y], [x + twig, y]], branchWidth * 0.6);
       const back = Math.min(twig, 0.42 * (r - s));
-      if (inward) addPair([[x, y], [x - back / 2, y + back * SIN60]], branchWidth * 0.6);
+      if (inward) addPair(`twig:${i}:${j}:in`, [[x, y], [x - back / 2, y + back * SIN60]], branchWidth * 0.6);
     }
 
     if (budded && length > 8) {
       const bud = Math.min(2.6, 0.2 * gap, 0.4 * (r - length));
       const [x, y] = along(length);
-      addPair(hexagon(bud).map(([hx, hy]) => [x + hx, y + hy]), 0.6, true);
+      addPair(`bud:${i}`, hexagon(bud).map(([hx, hy]) => [x + hx, y + hy]), 0.6, true);
     }
   }
 
-  if (tip === PLATE) add(hexagon(4 + 3 * tipSize).map(([x, y]) => [x + 100, y]), 1, true);
+  if (tip === PLATE) add("plate", hexagon(4 + 3 * tipSize).map(([x, y]) => [x + 100, y]), 1, true);
   if (tip === BLADE) {
     const w = 3 + 2 * tipSize;
-    add([[88, 0], [97, w], [108, 0], [97, -w]], 1, true);
+    add("blade", [[88, 0], [97, w], [108, 0], [97, -w]], 1, true);
   }
 
   const centre = Array.from({ length: rings }, (_, i) => {
     const r = core * (1 - i / (rings + 0.5));
-    return { points: hexagon(r), width: 1.2, closed: true, at: r / 100 };
+    return { key: `ring${i}`, points: hexagon(r), width: 1.2, closed: true, at: r / 100 };
   });
 
   return { arm, centre, traits };
 }
 
 /** Builds the link. The wish goes after the # because browsers never send that part to a server. */
-export function linkFor(base, { to, message, ink, mutations }) {
+export function linkFor(base, { to, message, theme, ink, mutations }) {
   const url = new URL(base);
   url.search = "";
   const params = new URLSearchParams({ to, msg: message });
+  if (theme !== "winter") params.set("theme", theme);
   if (ink !== INKS[0]) params.set("ink", ink);
   for (const [trait, value] of Object.entries(mutations)) params.set(MUTATORS[trait].key, value);
   url.hash = params.toString();
@@ -142,5 +147,6 @@ export function wishFrom(hash) {
     if (/^\d{1,2}$/.test(text) && +text >= min && +text <= max) mutations[trait] = +text;
   }
   const ink = INKS.includes(params.get("ink")) ? params.get("ink") : INKS[0];
-  return { to, message: (params.get("msg") ?? "").trim().slice(0, MAX_MESSAGE), ink, mutations };
+  const theme = Object.hasOwn(THEMES, params.get("theme")) ? params.get("theme") : "winter";
+  return { to, message: (params.get("msg") ?? "").trim().slice(0, MAX_MESSAGE), theme, ink, mutations };
 }
