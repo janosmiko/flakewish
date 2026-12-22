@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="en" data-ink="blue" data-theme="winter">
+<html lang="en" data-theme="winter">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -53,67 +53,39 @@
       <h1><label for="to" data-i18n="heading">A unique snowflake for</label></h1>
       <input id="to" name="to" required maxlength="40" placeholder="Anna" autocomplete="off" spellcheck="false">
       <p id="intro"></p>
-      <fieldset>
-        <legend data-i18n="mutate">Drag the dots to reshape the snowflake</legend>
-        <div class="mutators">
-          <div class="axes">
-            <label class="up" for="twigs"><svg class="arrow" viewBox="0 0 12 12" aria-hidden="true"><path d="M6 11V1.5M2 5.5l4-4 4 4"/></svg><span data-i18n="twigs">Twigs</span></label>
-            <div class="pad">
-              <svg class="knob" viewBox="-16 -16 32 32" aria-hidden="true"><circle r="16"/><path d="M0-9V9M-7.8-4.5 7.8 4.5M-7.8 4.5 7.8-4.5"/></svg>
-              <input type="range" id="branches" name="branches">
-              <input type="range" id="twigs" name="twigs" aria-orientation="vertical">
-            </div>
-            <label class="right" for="branches"><span data-i18n="branches">Branches</span><svg class="arrow" viewBox="0 0 12 12" aria-hidden="true"><path d="M1 6h9.5M6.5 2l4 4-4 4"/></svg></label>
+
+      <div class="style">
+        <div class="dial">
+          <div class="dot" id="ink">
+            <input type="range" name="hue" min="0" max="359" data-label="hue">
+            <input type="range" name="strength" min="0" max="100" data-label="strength">
           </div>
-          <div class="axes">
-            <label class="up" for="weight"><svg class="arrow" viewBox="0 0 12 12" aria-hidden="true"><path d="M6 11V1.5M2 5.5l4-4 4 4"/></svg><span data-i18n="weight">Thickness</span></label>
-            <div class="pad">
-              <svg class="knob" viewBox="-16 -16 32 32" aria-hidden="true"><circle r="16"/><path d="M0-9V9M-7.8-4.5 7.8 4.5M-7.8 4.5 7.8-4.5"/></svg>
-              <input type="range" id="centre" name="centre">
-              <input type="range" id="weight" name="weight" aria-orientation="vertical">
-            </div>
-            <label class="right" for="centre"><span data-i18n="centre">Center</span><svg class="arrow" viewBox="0 0 12 12" aria-hidden="true"><path d="M1 6h9.5M6.5 2l4 4-4 4"/></svg></label>
+          <div class="dot" id="shape">
+            <svg viewBox="-16 -16 32 32" aria-hidden="true"><path d="M0-9V9M-7.8-4.5 7.8 4.5M-7.8 4.5 7.8-4.5"/></svg>
+            <input type="range" name="x" min="-100" max="100" value="0" data-label="branches">
+            <input type="range" name="y" min="-100" max="100" value="0" data-label="twigs" aria-orientation="vertical">
           </div>
-          <label><span data-i18n="outline">Outline</span>
-            <select name="outline">
-              <option value="0" data-i18n="outlineStar">Star</option>
-              <option value="1" data-i18n="outlineFan">Fan</option>
-              <option value="2" data-i18n="outlineRound">Round</option>
-              <option value="3" data-i18n="outlineWave">Wave</option>
-            </select>
-          </label>
-          <label><span data-i18n="tip">Tips</span>
-            <select name="tip">
-              <option value="0" data-i18n="tipBare">Plain</option>
-              <option value="1" data-i18n="tipPlate">Hexagon</option>
-              <option value="2" data-i18n="tipBlade">Blade</option>
-            </select>
-          </label>
-          <button id="surprise" type="button" data-i18n="surprise">Surprise me</button>
-          <button id="reset" type="button" data-i18n="reset">Reset</button>
         </div>
-      </fieldset>
+        <div>
+          <p data-i18n="dial">Drag the snowflake for the shape and the ring for the color</p>
+          <fieldset>
+            <legend data-i18n="theme">Theme</legend>
+            <label class="chip"><input type="radio" name="theme" value="winter" checked><span data-i18n="winter">Winter</span></label>
+            <label class="chip"><input type="radio" name="theme" value="xmas"><span data-i18n="xmas">Christmas</span></label>
+            <label class="chip"><input type="radio" name="theme" value="newyear"><span data-i18n="newyear">New Year</span></label>
+          </fieldset>
+        </div>
+      </div>
 
       <label for="msg" data-i18n="wish">Your wish</label>
       <textarea id="msg" name="msg" rows="2" maxlength="280"></textarea>
-
-      <fieldset id="themes">
-        <legend data-i18n="theme">Theme</legend>
-        <label class="chip"><input type="radio" name="theme" value="winter" checked><span data-i18n="winter">Winter</span></label>
-        <label class="chip"><input type="radio" name="theme" value="xmas"><span data-i18n="xmas">Christmas</span></label>
-        <label class="chip"><input type="radio" name="theme" value="newyear"><span data-i18n="newyear">New Year</span></label>
-      </fieldset>
-
-      <fieldset id="inks">
-        <legend data-i18n="colour">Color</legend>
-      </fieldset>
 
       <div class="actions">
         <button id="copy" data-i18n="copy">Copy link</button>
         <button id="share" type="button" data-i18n="share" hidden>Share</button>
         <p id="status" role="status"></p>
+        <p class="small" data-i18n="privacy">The name and the wish travel inside the link. This site never receives them.</p>
       </div>
-      <p class="small" data-i18n="privacy">The name and the wish travel inside the link. This site never receives them.</p>
     </form>
 
     <section id="wish" hidden>

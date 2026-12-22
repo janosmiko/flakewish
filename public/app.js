@@ -1,4 +1,4 @@
-import { flakeFor, linkFor, wishFrom, INKS, MUTATORS, THEMES } from "./flake.js";
+import { flakeFor, linkFor, mutationsFor, wishFrom, THEMES } from "./flake.js";
 import { LANGUAGES, languageFor } from "./i18n.js";
 import { createRenderer } from "./render.js";
 
@@ -11,7 +11,25 @@ const status = $("status");
 const render = createRenderer($("flake"));
 
 let language = languageFor([savedLanguage(), ...navigator.languages]);
-let mutations = {};
+let saving = 0;
+
+// The angle of a hue on the dial. Red is at the top, as in style.css.
+const RED = 29;
+const radians = (degrees) => (degrees * Math.PI) / 180;
+
+const values = (...names) => names.map((name) => Number(form.elements[name].value));
+
+function setValues(changes) {
+  for (const [name, value] of Object.entries(changes)) form.elements[name].value = value;
+}
+
+const setInk = ([hue, strength]) => setValues({ hue, strength });
+
+// The arrow keys and the pointer can leave the round dial, so the dot stops at the edge.
+function setShape([x, y]) {
+  const scale = 100 / Math.max(100, Math.hypot(x, y));
+  setValues({ x: Math.round(x * scale), y: Math.round(y * scale) });
+}
 
 const t = (key, name) => LANGUAGES[language][key].replace("{name}", () => name);
 
@@ -33,47 +51,63 @@ function saveLanguage() {
 }
 
 function draw(name, changes, motion) {
-  const { arm, centre, traits } = flakeFor(name, changes);
+  const { arm, centre } = flakeFor(name, changes);
   $("flake").setAttribute("aria-label", t("flakeFor", name));
   render([...arm, ...centre], motion);
-  return traits;
 }
 
 function drawForm() {
   const name = to.value.trim() || to.placeholder;
-  const traits = draw(name, mutations, "morph");
+  draw(name, mutationsFor(name, values("x", "y")), "morph");
   $("intro").textContent = t("intro", name);
-  for (const trait of Object.keys(MUTATORS)) form.elements[trait].value = Math.round(traits[trait]);
-  for (const pad of document.querySelectorAll(".pad")) {
-    const [x, y] = [...pad.querySelectorAll("input")].map((axis) => (axis.value - axis.min) / (axis.max - axis.min));
-    pad.style.setProperty("--x", x);
-    pad.style.setProperty("--y", 1 - y);
-  }
+  const [x, y] = values("x", "y");
+  const [hue, strength] = values("hue", "strength");
+  placeDot($("shape"), x, y);
+  placeDot($("ink"), strength * Math.sin(radians(hue - RED)), strength * Math.cos(radians(hue - RED)));
+  updateAddress();
 }
 
-function mutate(changes) {
-  if (Object.entries(changes).every(([trait, value]) => mutations[trait] === value)) return;
-  mutations = { ...mutations, ...changes };
-  drawForm();
+function placeDot(dot, x, y) {
+  dot.style.setProperty("--x", x / 100);
+  dot.style.setProperty("--y", -y / 100);
+}
+
+// The address holds the wish link. The history state tells the sender's own tab to open the editor again after a reload.
+function updateAddress() {
+  clearTimeout(saving);
+  // Safari allows 100 address changes in 30 seconds, and a drag makes more than that.
+  saving = setTimeout(() => {
+    history.replaceState({ editing: true }, "", to.value.trim() ? link() : location.pathname);
+  }, 300);
+}
+
+function restoreForm() {
+  clearTimeout(saving);
+  const saved = history.state?.editing && wishFrom(location.hash);
+  if (!saved) return;
+  to.value = saved.to;
+  msg.value = saved.message;
+  form.elements.theme.value = saved.theme;
+  setInk(saved.ink);
+  setShape(saved.shape);
 }
 
 function translate() {
   root.lang = language;
   $("lang").value = language;
   for (const el of document.querySelectorAll("[data-i18n]")) el.textContent = t(el.dataset.i18n);
-  for (const radio of form.elements.ink) {
-    radio.setAttribute("aria-label", t(radio.value));
-    radio.title = t(radio.value);
-  }
+  for (const el of document.querySelectorAll("[data-label]")) el.setAttribute("aria-label", t(el.dataset.label));
   status.textContent = "";
 }
 
 function show(motion = "slow") {
-  const wish = wishFrom(location.hash);
+  const wish = history.state?.editing ? null : wishFrom(location.hash);
   form.hidden = Boolean(wish);
   $("wish").hidden = !wish;
-  const { ink, theme } = wish ?? { ink: form.elements.ink.value, theme: form.elements.theme.value };
-  Object.assign(root.dataset, { ink, theme });
+  const { ink, theme } = wish ?? { ink: values("hue", "strength"), theme: form.elements.theme.value };
+  root.dataset.theme = theme;
+  root.style.setProperty("--hue", ink[0]);
+  root.style.setProperty("--strength", ink[1]);
   msg.placeholder = t(`${theme}Example`);
   document.title = wish ? t("flakeFor", wish.to) : t("pageTitle");
   if (!wish) return drawForm();
@@ -83,7 +117,9 @@ function show(motion = "slow") {
 }
 
 const link = () =>
-  linkFor(location.href, { to: to.value.trim(), message: msg.value.trim(), theme: form.elements.theme.value, ink: form.elements.ink.value, mutations });
+  linkFor(location.href, {
+    to: to.value.trim(), message: msg.value.trim(), theme: form.elements.theme.value, ink: values("hue", "strength"), shape: values("x", "y"),
+  });
 
 function valid() {
   to.setCustomValidity(to.value.trim() ? "" : t("nameMissing"));
@@ -92,57 +128,47 @@ function valid() {
 
 for (const [code, texts] of Object.entries(LANGUAGES)) $("lang").append(new Option(texts.self, code));
 
-for (const ink of INKS) {
-  const swatch = document.createElement("label");
-  swatch.className = "swatch";
-  swatch.dataset.ink = ink;
-  const radio = Object.assign(document.createElement("input"), { type: "radio", name: "ink", value: ink, defaultChecked: ink === INKS[0] });
-  swatch.append(radio);
-  $("inks").append(swatch);
+// The range inputs in each dot stay in place for keyboards and screen readers.
+const dial = document.querySelector(".dial");
+let held = null;
+
+// The place of the pointer from the middle of the dial, where 100 is the edge. A dot travels over 84% of the dial, as in style.css.
+function pointOn(event) {
+  const box = dial.getBoundingClientRect();
+  const x = ((event.clientX - box.left) / box.width - 0.5) * (200 / 0.84);
+  const y = (0.5 - (event.clientY - box.top) / box.height) * (200 / 0.84);
+  return [x, y];
 }
 
-for (const [trait, { min, max }] of Object.entries(MUTATORS)) {
-  const control = form.elements[trait];
-  if (control.type === "range") Object.assign(control, { min, max });
-  control.addEventListener("input", () => mutate({ [trait]: Number(control.value) }));
-}
-
-// The two range inputs in each pad stay in place for keyboards and screen readers.
-for (const pad of document.querySelectorAll(".pad")) {
-  const [xAxis, yAxis] = pad.querySelectorAll("input");
-  const drag = (event) => {
-    const box = pad.getBoundingClientRect();
-    // The knob travels from 10% to 90% of the pad, as in style.css.
-    const place = (axis, share) => {
-      const ratio = Math.min(1, Math.max(0, (share - 0.1) / 0.8));
-      return Math.round(Number(axis.min) + ratio * (axis.max - axis.min));
-    };
-    mutate({
-      [xAxis.name]: place(xAxis, (event.clientX - box.left) / box.width),
-      [yAxis.name]: place(yAxis, 1 - (event.clientY - box.top) / box.height),
-    });
-    status.textContent = "";
+function nearestDot(event) {
+  const distance = (dot) => {
+    const box = dot.getBoundingClientRect();
+    return Math.hypot(event.clientX - box.left - box.width / 2, event.clientY - box.top - box.height / 2);
   };
-  pad.addEventListener("pointerdown", (event) => {
-    if (event.button !== 0) return;
-    pad.setPointerCapture(event.pointerId);
-    drag(event);
-  });
-  pad.addEventListener("pointermove", (event) => {
-    if (pad.hasPointerCapture(event.pointerId)) drag(event);
-  });
+  return distance($("shape")) <= distance($("ink")) ? $("shape") : $("ink");
 }
 
-$("surprise").addEventListener("click", () => {
-  mutations = Object.fromEntries(
-    Object.entries(MUTATORS).map(([trait, { min, max }]) => [trait, min + Math.floor(Math.random() * (max - min + 1))]),
-  );
-  drawForm();
-});
+function drag(event) {
+  const [x, y] = pointOn(event);
+  if (held === $("shape")) setShape([x, y]);
+  else setInk([Math.round((Math.atan2(x, y) * 180) / Math.PI + RED + 360) % 360, Math.min(100, Math.round(Math.hypot(x, y)))]);
+  status.textContent = "";
+  show("morph");
+}
 
-$("reset").addEventListener("click", () => {
-  mutations = {};
-  drawForm();
+dial.addEventListener("pointerdown", (event) => {
+  if (event.button !== 0 || !event.isPrimary) return;
+  held = nearestDot(event);
+  held.classList.add("held");
+  dial.setPointerCapture(event.pointerId);
+  drag(event);
+});
+dial.addEventListener("pointermove", (event) => {
+  if (held && dial.hasPointerCapture(event.pointerId)) drag(event);
+});
+dial.addEventListener("lostpointercapture", () => {
+  held?.classList.remove("held");
+  held = null;
 });
 
 $("lang").addEventListener("change", (event) => {
@@ -152,16 +178,12 @@ $("lang").addEventListener("change", (event) => {
   show("morph");
 });
 
-$("themes").addEventListener("change", (event) => {
-  form.elements.ink.value = THEMES[event.target.value];
-  show("morph");
-});
-
-$("inks").addEventListener("change", () => show("morph"));
-
-to.addEventListener("input", () => {
+form.addEventListener("input", (event) => {
   to.setCustomValidity("");
-  drawForm();
+  if (event.target.name === "theme") setInk(THEMES[event.target.value]);
+  setShape(values("x", "y"));
+  if (event.target === msg) updateAddress();
+  else show("morph");
 });
 
 // A copied link no longer matches the form after any change.
@@ -195,6 +217,11 @@ if (navigator.share) {
   });
 }
 
-addEventListener("hashchange", () => show());
+addEventListener("hashchange", () => {
+  restoreForm();
+  show();
+});
+setInk(THEMES[form.elements.theme.value]);
+restoreForm();
 translate();
 show();

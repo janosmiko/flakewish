@@ -1,12 +1,16 @@
 export const MAX_NAME = 40;
 export const MAX_MESSAGE = 280;
 
-export const INKS = ["blue", "pine", "berry", "night", "plum", "copper"];
+// An ink is a hue in degrees and a strength in percent.
+const [BLUE, PINE, NIGHT] = [[254, 69], [166, 49], [281, 64]];
+
+// Older links name their ink.
+const NAMED_INKS = { blue: BLUE, pine: PINE, berry: [10, 100], night: NIGHT, plum: [323, 81], copper: [48, 74] };
 
 // Each theme starts with its own ink. The link still carries the ink that the sender chose.
-export const THEMES = { winter: "blue", xmas: "pine", newyear: "night" };
+export const THEMES = { winter: BLUE, xmas: PINE, newyear: NIGHT };
 
-// Every value is a whole number so that the link stays short. Weight is in tenths.
+// Weight is in tenths. Older links set these traits directly with the short keys.
 export const MUTATORS = {
   branches: { key: "b", min: 3, max: 10 },
   twigs: { key: "t", min: 0, max: 5 },
@@ -124,14 +128,41 @@ export function flakeFor(name, mutations = {}) {
   return { arm, centre, traits };
 }
 
-/** Builds the link. The wish goes after the # because browsers never send that part to a server. */
-export function linkFor(base, { to, message, theme, ink, mutations }) {
+/**
+ * Turns the place of the shape dot into traits. The middle keeps the name's own snowflake.
+ * To the right it grows more branches on thinner arms, and to the top more twigs and a larger centre.
+ */
+export function mutationsFor(name, [x, y]) {
+  const { traits } = flakeFor(name);
+  const toward = (trait, amount) => {
+    const { min, max } = MUTATORS[trait];
+    // The dial is round, so a trait reaches its limit before the edge. The corners stay reachable.
+    const share = Math.max(-1, Math.min(1, amount / 70));
+    return traits[trait] + share * (share > 0 ? max - traits[trait] : traits[trait] - min);
+  };
+  return {
+    branches: Math.round(toward("branches", x)),
+    weight: toward("weight", -x),
+    twigs: Math.round(toward("twigs", y)),
+    centre: toward("centre", y),
+  };
+}
+
+const pair = (values) => values.join("_");
+
+function parsePair(text, valid) {
+  const values = /^-?\d{1,3}_-?\d{1,3}$/.test(text ?? "") ? text.split("_").map(Number) : null;
+  return values && valid(...values) ? values : null;
+}
+
+/** Builds the wish link. The wish sits in the hash, which browsers never send to the server. */
+export function linkFor(base, { to, message, theme, ink, shape }) {
   const url = new URL(base);
   url.search = "";
   const params = new URLSearchParams({ to, msg: message });
   if (theme !== "winter") params.set("theme", theme);
-  if (ink !== INKS[0]) params.set("ink", ink);
-  for (const [trait, value] of Object.entries(mutations)) params.set(MUTATORS[trait].key, value);
+  if (pair(ink) !== pair(BLUE)) params.set("ink", pair(ink));
+  if (shape.some(Boolean)) params.set("shape", pair(shape));
   url.hash = params.toString();
   return url.href;
 }
@@ -141,12 +172,16 @@ export function wishFrom(hash) {
   const params = new URLSearchParams(hash.replace(/^#/, ""));
   const to = (params.get("to") ?? "").trim().slice(0, MAX_NAME);
   if (!to) return null;
-  const mutations = {};
+  const shape = parsePair(params.get("shape"), (x, y) => Math.hypot(x, y) <= 101) ?? [0, 0];
+  const mutations = mutationsFor(to, shape);
   for (const [trait, { key, min, max }] of Object.entries(MUTATORS)) {
     const text = params.get(key) ?? "";
     if (/^\d{1,2}$/.test(text) && +text >= min && +text <= max) mutations[trait] = +text;
   }
-  const ink = INKS.includes(params.get("ink")) ? params.get("ink") : INKS[0];
+  const named = params.get("ink");
+  const ink = Object.hasOwn(NAMED_INKS, named)
+    ? NAMED_INKS[named]
+    : parsePair(named, (hue, strength) => hue >= 0 && hue < 360 && strength >= 0 && strength <= 100) ?? BLUE;
   const theme = Object.hasOwn(THEMES, params.get("theme")) ? params.get("theme") : "winter";
-  return { to, message: (params.get("msg") ?? "").trim().slice(0, MAX_MESSAGE), theme, ink, mutations };
+  return { to, message: (params.get("msg") ?? "").trim().slice(0, MAX_MESSAGE), theme, ink, shape, mutations };
 }

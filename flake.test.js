@@ -2,7 +2,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { createHash } from "node:crypto";
 import { readFileSync } from "node:fs";
-import { flakeFor, linkFor, wishFrom, INKS, MAX_MESSAGE, MUTATORS, THEMES } from "./public/flake.js";
+import { flakeFor, linkFor, mutationsFor, wishFrom, MAX_MESSAGE, MUTATORS, THEMES } from "./public/flake.js";
 import { LANGUAGES, languageFor } from "./public/i18n.js";
 import { plan, step } from "./public/render.js";
 
@@ -55,9 +55,9 @@ test("every arm stays inside its own 60 degree sector and the frame", () => {
 });
 
 test("a wish survives the link", () => {
-  const wish = { to: "Őrs & Zoé #1", message: "Boldog karácsonyt!\n100% + <b>love</b> 🎄", theme: "newyear", ink: "plum", mutations: { branches: 10, twigs: 0, tip: 2 } };
+  const wish = { to: "Őrs & Zoé #1", message: "Boldog karácsonyt!\n100% + <b>love</b> 🎄", theme: "newyear", ink: [323, 81], shape: [40, -20] };
   const url = new URL(linkFor("https://example.com/", wish));
-  assert.deepEqual(wishFrom(url.hash), wish);
+  assert.deepEqual(wishFrom(url.hash), { ...wish, mutations: mutationsFor(wish.to, wish.shape) });
   assert.equal(url.search, "");
 });
 
@@ -70,10 +70,23 @@ test("a bad link gives no wish, and long text is cut", () => {
 });
 
 test("an old link and a link with bad options still open", () => {
-  assert.deepEqual(wishFrom("#to=A&msg=x"), { to: "A", message: "x", theme: "winter", ink: INKS[0], mutations: {} });
-  assert.deepEqual(wishFrom("#to=A&ink=url(x)&b=99&t=-1&c=1e1&w=&o=1.5&p=2").mutations, { tip: 2 });
-  assert.equal(wishFrom("#to=A&ink=url(x)").ink, INKS[0]);
-  assert.equal(wishFrom("#to=A&theme=constructor").theme, "winter");
+  const plain = wishFrom("#to=A&msg=x");
+  assert.deepEqual({ ...plain, mutations: 0 }, { to: "A", message: "x", theme: "winter", ink: THEMES.winter, shape: [0, 0], mutations: 0 });
+  assert.deepEqual(flakeFor("A", plain.mutations), flakeFor("A"));
+  assert.deepEqual(wishFrom("#to=A&b=9&p=2").mutations, { ...plain.mutations, branches: 9, tip: 2 });
+  assert.deepEqual(wishFrom("#to=A&ink=night").ink, THEMES.newyear);
+  for (const bad of ["ink=url(x)", "ink=360_10", "ink=10_101", "ink=toString", "shape=90_90", "shape=1", "b=99&t=-1&c=1e1&w=&o=1.5", "theme=constructor"]) {
+    assert.deepEqual(wishFrom(`#to=A&msg=x&${bad}`), plain, bad);
+  }
+});
+
+test("the shape dot starts at the name's own snowflake and reaches every limit", () => {
+  for (const name of NAMES) {
+    assert.deepEqual(flakeFor(name, mutationsFor(name, [0, 0])), flakeFor(name));
+    const { branches, weight, twigs, centre } = MUTATORS;
+    assert.deepEqual(mutationsFor(name, [70, 70]), { branches: branches.max, weight: weight.min, twigs: twigs.max, centre: centre.max });
+    assert.deepEqual(mutationsFor(name, [-70, -70]), { branches: branches.min, weight: weight.max, twigs: twigs.min, centre: centre.min });
+  }
 });
 
 test("every language has every text", () => {
@@ -86,7 +99,7 @@ test("every language has every text", () => {
     }
   }
   const html = readFileSync(new URL("./public/index.html", import.meta.url), "utf8");
-  for (const [, key] of html.matchAll(/data-i18n="(\w+)"/g)) assert.ok(keys.includes(key), key);
+  for (const [, key] of html.matchAll(/data-(?:i18n|label)="(\w+)"/g)) assert.ok(keys.includes(key), key);
 });
 
 test("the browser language picks the page language", () => {
@@ -95,20 +108,30 @@ test("the browser language picks the page language", () => {
   assert.equal(languageFor(["ja"]), "en");
 });
 
-test("every ink is readable on the tinted controls and under the crystal", () => {
+test("every ink on the dial is readable on the tinted controls and under the crystal", () => {
   const css = readFileSync(new URL("./public/style.css", import.meta.url), "utf8");
-  const light = (hex) => {
-    const [r, g, b] = hex.match(/\w\w/g).map((c) => parseInt(c, 16) / 255).map((c) => (c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4));
-    return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+  const linear = (c) => (c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4);
+  const gamma = (c) => (c <= 0.0031308 ? c * 12.92 : 1.055 * c ** (1 / 2.4) - 0.055);
+  const hex = (text) => text.match(/\w\w/g).map((c) => parseInt(c, 16) / 255);
+  const oklch = (l, c, hue) => {
+    const [a, b] = [c * Math.cos((hue * Math.PI) / 180), c * Math.sin((hue * Math.PI) / 180)];
+    const [L, M, S] = [l + 0.3963377774 * a + 0.2158037573 * b, l - 0.1055613458 * a - 0.0638541728 * b, l - 0.0894841775 * a - 1.291485548 * b].map((v) => v ** 3);
+    return [4.0767416621 * L - 3.3077115913 * M + 0.2309699292 * S, -1.2684380046 * L + 2.6097574011 * M - 0.3413193965 * S, -0.0041960863 * L - 0.7034186147 * M + 1.707614701 * S]
+      .map((v) => gamma(Math.min(1, Math.max(0, v))));
   };
-  const mix = (a, b, share) => "#" + [1, 3, 5].map((i) => Math.round(parseInt(a.slice(i, i + 2), 16) * share + parseInt(b.slice(i, i + 2), 16) * (1 - share)).toString(16).padStart(2, "0")).join("");
+  const light = (rgb) => rgb.map(linear).reduce((sum, c, i) => sum + c * [0.2126, 0.7152, 0.0722][i], 0);
   const contrast = (a, b) => (Math.max(light(a), light(b)) + 0.05) / (Math.min(light(a), light(b)) + 0.05);
-  const paper = css.match(/--paper: (#\w{6})/)[1];
-  for (const ink of INKS) {
-    const rule = css.match(new RegExp(`\\[data-ink="${ink}"\\] \\{([^}]+)\\}`))[1];
-    const color = Object.fromEntries([...rule.matchAll(/--(\w+): (#\w{6})/g)].map(([, k, v]) => [k, v]));
-    for (const k of ["ink", "deep", "wash"]) assert.ok(contrast(color[k], mix(color.ink, paper, 0.08)) >= 4.5, `${ink} ${k}`);
-    assert.ok(contrast(color.crystal, color.ink) >= 4.5, `${ink} crystal`);
+  const paper = hex(css.match(/--paper: #(\w{6})/)[1]);
+  const crystals = [...css.matchAll(/--crystal: #(\w{6})/g)].map(([, c]) => hex(c));
+  const inks = Object.fromEntries([...css.matchAll(/--(ink|deep|wash): oklch\(([\d.]+) calc\(var\(--strength\) \* ([\d.]+)\)/g)].map(([, k, l, c]) => [k, [+l, +c]]));
+  assert.equal(crystals.length, 2);
+  for (let hue = 0; hue < 360; hue += 3) {
+    for (const strength of [0, 50, 100]) {
+      const color = (k) => oklch(inks[k][0], inks[k][1] * strength, hue);
+      const tint = paper.map((c, i) => c * 0.92 + color("ink")[i] * 0.08);
+      for (const k of ["ink", "deep", "wash"]) assert.ok(contrast(color(k), tint) >= 4.5, `${k} ${hue} ${strength}`);
+      for (const crystal of crystals) assert.ok(contrast(crystal, color("ink")) >= 4.5, `crystal ${hue} ${strength}`);
+    }
   }
 });
 
