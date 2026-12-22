@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="en">
+<html lang="en" data-ink="blue">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -19,6 +19,10 @@
   <script type="module" src="app.js"></script>
 </head>
 <body>
+  <header>
+    <label for="lang" data-i18n="language">Language</label>
+    <select id="lang"></select>
+  </header>
   <main>
     <div class="print">
       <svg class="wash" viewBox="0 0 400 400" preserveAspectRatio="none" aria-hidden="true">
@@ -32,29 +36,61 @@
     </div>
 
     <form id="make" hidden>
-      <h1><label for="to">A snowflake for</label></h1>
+      <h1><label for="to" data-i18n="heading">A snowflake for</label></h1>
       <input id="to" name="to" required maxlength="40" placeholder="Anna" autocomplete="off" spellcheck="false">
-      <p>Every name has its own. The same name always grows the same snowflake.</p>
-      <label for="msg">Your wish</label>
-      <textarea id="msg" name="msg" rows="3" maxlength="280" placeholder="Merry Christmas! Love, Peter"></textarea>
+      <p data-i18n="intro">Every name grows its own snowflake.</p>
+      <label for="msg" data-i18n="wish">Your wish</label>
+      <textarea id="msg" name="msg" rows="2" maxlength="280" data-i18n-placeholder="wishExample"></textarea>
+
+      <fieldset id="inks">
+        <legend data-i18n="colour">Color</legend>
+      </fieldset>
+
+      <details>
+        <summary data-i18n="mutate">Change the snowflake</summary>
+        <div class="mutators">
+          <label><span data-i18n="branches">Branches</span><input type="range" name="branches"></label>
+          <label><span data-i18n="twigs">Twigs</span><input type="range" name="twigs"></label>
+          <label><span data-i18n="centre">Center</span><input type="range" name="centre"></label>
+          <label><span data-i18n="weight">Thickness</span><input type="range" name="weight"></label>
+          <label><span data-i18n="outline">Outline</span>
+            <select name="outline">
+              <option value="0" data-i18n="outlineStar">Star</option>
+              <option value="1" data-i18n="outlineFan">Fan</option>
+              <option value="2" data-i18n="outlineRound">Round</option>
+              <option value="3" data-i18n="outlineWave">Wave</option>
+            </select>
+          </label>
+          <label><span data-i18n="tip">Tips</span>
+            <select name="tip">
+              <option value="0" data-i18n="tipBare">Plain</option>
+              <option value="1" data-i18n="tipPlate">Hexagon</option>
+              <option value="2" data-i18n="tipBlade">Blade</option>
+            </select>
+          </label>
+          <button id="surprise" type="button" data-i18n="surprise">Surprise me</button>
+          <button id="reset" type="button" data-i18n="reset">Reset</button>
+        </div>
+      </details>
+
       <div class="actions">
-        <button id="copy">Copy link</button>
-        <button id="share" type="button" hidden>Share</button>
+        <button id="copy" data-i18n="copy">Copy link</button>
+        <button id="share" type="button" data-i18n="share" hidden>Share</button>
       </div>
       <p id="status" role="status"></p>
-      <p class="small">The name and the wish travel inside the link. This site never receives them.</p>
+      <p class="small" data-i18n="privacy">The name and the wish travel inside the link. This site never receives them.</p>
     </form>
 
     <section id="wish" hidden>
-      <h1>For <span id="wish-to"></span></h1>
+      <h1 id="wish-to"></h1>
       <p id="wish-message"></p>
-      <a class="button" href="#">Make a snowflake for someone</a>
+      <a class="button" href="#" data-i18n="another">Make a snowflake for someone</a>
     </section>
 
     <noscript><p>Turn on JavaScript to grow a snowflake.</p></noscript>
   </main>
   <footer>
-    <a href="https://buymeacoffee.com/janosmiko" target="_blank" rel="noopener noreferrer">Buy me a coffee</a> if this made someone smile.
+    <a href="https://buymeacoffee.com/janosmiko" target="_blank" rel="noopener noreferrer" data-i18n="coffee">Buy me a coffee</a><span data-i18n="coffeeWhy"> if this made someone smile.</span>
   </footer>
 </body>
 </html>

@@ -1,6 +1,18 @@
 export const MAX_NAME = 40;
 export const MAX_MESSAGE = 280;
 
+export const INKS = ["blue", "pine", "berry", "night", "plum", "copper"];
+
+// Every value is a whole number so that the link stays short. Weight is in tenths.
+export const MUTATORS = {
+  branches: { key: "b", min: 3, max: 10 },
+  twigs: { key: "t", min: 0, max: 5 },
+  centre: { key: "c", min: 6, max: 30 },
+  weight: { key: "w", min: 12, max: 45 },
+  outline: { key: "o", min: 0, max: 3 },
+  tip: { key: "p", min: 0, max: 2 },
+};
+
 const SIN60 = Math.sqrt(3) / 2;
 
 function hash(text) {
@@ -24,6 +36,8 @@ function random(seed) {
 const hexagon = (r) =>
   Array.from({ length: 6 }, (_, i) => [r * Math.cos((i * Math.PI) / 3), r * Math.sin((i * Math.PI) / 3)]);
 
+const [BARE, PLATE, BLADE] = [0, 1, 2];
+
 const PROFILES = [
   (t) => 1 - 0.55 * t,
   (t) => 0.45 + 0.55 * t,
@@ -32,10 +46,11 @@ const PROFILES = [
 ];
 
 // Any change here changes the snowflake behind every link already sent.
-export function flakeFor(name) {
+// Mutations replace a value only after the draw, so the other traits of the name stay the same.
+export function flakeFor(name, mutations = {}) {
   const rnd = random(hash(name.normalize("NFC").trim().replace(/\s+/g, " ").toLowerCase()));
   const between = (a, b) => a + (b - a) * rnd();
-  const pick = (list) => list[Math.floor(rnd() * list.length)];
+  const pick = (size) => Math.floor(rnd() * size);
 
   const arm = [];
   const add = (points, width, closed = false) => arm.push({ points, width, closed, at: Math.hypot(...points[0]) / 100 });
@@ -44,23 +59,34 @@ export function flakeFor(name) {
     add(points.map(([x, y]) => [x, -y]), width, closed);
   };
 
-  const core = between(9, 24);
-  const armWidth = between(1.8, 3.2);
-  add([[0, 0], [100, 0]], armWidth);
-
-  const count = Math.round(between(4, 8));
-  const start = core + between(3, 9);
-  const gap = (between(84, 93) - start) / (count - 1);
-  const profile = pick(PROFILES);
-  const branchWidth = armWidth * between(0.5, 0.8);
-  const twigs = Math.round(between(0, 4));
+  const own = { centre: between(9, 24), weight: 10 * between(1.8, 3.2), branches: Math.round(between(4, 8)) };
+  const offset = between(3, 9);
+  const end = between(84, 93);
+  own.outline = pick(PROFILES.length);
+  const thinning = between(0.5, 0.8);
+  own.twigs = Math.round(between(0, 4));
   const inward = rnd() < 0.5;
   const budded = rnd() < 0.45;
+  const jitter = Array.from({ length: own.branches }, () => between(0.8, 1));
+  own.tip = pick(3);
+  const tipSize = own.tip === BARE ? 0.5 : rnd();
+  const rings = Math.round(between(1, 3));
+  while (jitter.length < MUTATORS.branches.max) jitter.push(between(0.8, 1));
+
+  const traits = { ...own, ...mutations };
+  const { branches: count, twigs, centre: core, tip } = traits;
+  const armWidth = traits.weight / 10;
+  const branchWidth = armWidth * thinning;
+  const profile = PROFILES[traits.outline];
+  const start = core + offset;
+  const gap = (end - start) / (count - 1);
+
+  add([[0, 0], [100, 0]], armWidth);
 
   for (let i = 0; i < count; i++) {
     const r = start + gap * i;
     // A branch meets its mirror image from the next arm at length r.
-    const length = Math.min(0.88 * r, 1.05 * (104 - r)) * profile(i / (count - 1)) * between(0.8, 1);
+    const length = Math.min(0.88 * r, 1.05 * (104 - r)) * profile(i / (count - 1)) * jitter[i];
     const along = (s) => [r + s / 2, s * SIN60];
     addPair([[r, 0], along(length)], branchWidth);
 
@@ -80,27 +106,28 @@ export function flakeFor(name) {
     }
   }
 
-  const tip = pick(["bare", "plate", "blade"]);
-  if (tip === "plate") add(hexagon(between(4, 7)).map(([x, y]) => [x + 100, y]), 1, true);
-  if (tip === "blade") {
-    const w = between(3, 5);
+  if (tip === PLATE) add(hexagon(4 + 3 * tipSize).map(([x, y]) => [x + 100, y]), 1, true);
+  if (tip === BLADE) {
+    const w = 3 + 2 * tipSize;
     add([[88, 0], [97, w], [108, 0], [97, -w]], 1, true);
   }
 
-  const rings = Math.round(between(1, 3));
   const centre = Array.from({ length: rings }, (_, i) => {
     const r = core * (1 - i / (rings + 0.5));
     return { points: hexagon(r), width: 1.2, closed: true, at: r / 100 };
   });
 
-  return { arm, centre };
+  return { arm, centre, traits };
 }
 
 /** Builds the link. The wish goes after the # because browsers never send that part to a server. */
-export function linkFor(base, { to, message }) {
+export function linkFor(base, { to, message, ink, mutations }) {
   const url = new URL(base);
   url.search = "";
-  url.hash = new URLSearchParams({ to, msg: message }).toString();
+  const params = new URLSearchParams({ to, msg: message });
+  if (ink !== INKS[0]) params.set("ink", ink);
+  for (const [trait, value] of Object.entries(mutations)) params.set(MUTATORS[trait].key, value);
+  url.hash = params.toString();
   return url.href;
 }
 
@@ -109,5 +136,11 @@ export function wishFrom(hash) {
   const params = new URLSearchParams(hash.replace(/^#/, ""));
   const to = (params.get("to") ?? "").trim().slice(0, MAX_NAME);
   if (!to) return null;
-  return { to, message: (params.get("msg") ?? "").trim().slice(0, MAX_MESSAGE) };
+  const mutations = {};
+  for (const [trait, { key, min, max }] of Object.entries(MUTATORS)) {
+    const text = params.get(key) ?? "";
+    if (/^\d{1,2}$/.test(text) && +text >= min && +text <= max) mutations[trait] = +text;
+  }
+  const ink = INKS.includes(params.get("ink")) ? params.get("ink") : INKS[0];
+  return { to, message: (params.get("msg") ?? "").trim().slice(0, MAX_MESSAGE), ink, mutations };
 }
