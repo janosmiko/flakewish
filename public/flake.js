@@ -2,13 +2,17 @@ export const MAX_NAME = 40;
 export const MAX_MESSAGE = 280;
 
 // An ink is a hue in degrees and a strength in percent.
-const [BLUE, PINE, NIGHT] = [[254, 69], [166, 49], [281, 64]];
+const [BLUE, PINE, NIGHT, PLUM] = [[254, 69], [166, 49], [281, 64], [323, 81]];
 
 // Older links name their ink.
-const NAMED_INKS = { blue: BLUE, pine: PINE, berry: [10, 100], night: NIGHT, plum: [323, 81], copper: [48, 74] };
+const NAMED_INKS = { blue: BLUE, pine: PINE, berry: [10, 100], night: NIGHT, plum: PLUM, copper: [48, 74] };
 
-// Each theme starts with its own ink. The link still carries the ink that the sender chose.
-export const THEMES = { winter: BLUE, xmas: PINE, newyear: NIGHT };
+// Each theme starts with its own two inks, which make the gradient. The link still carries the inks that the sender chose.
+export const THEMES = {
+  winter: { ink: BLUE, ink2: [195, 60] },
+  xmas: { ink: PINE, ink2: [135, 90] },
+  newyear: { ink: NIGHT, ink2: PLUM },
+};
 
 // Weight is in tenths. Older links set these traits directly with the short keys.
 export const MUTATORS = {
@@ -156,12 +160,13 @@ function parsePair(text, valid) {
 }
 
 /** Builds the wish link. The wish sits in the hash, which browsers never send to the server. */
-export function linkFor(base, { to, message, theme, ink, shape }) {
+export function linkFor(base, { to, message, theme, ink, ink2, shape }) {
   const url = new URL(base);
   url.search = "";
   const params = new URLSearchParams({ to, msg: message });
   if (theme !== "winter") params.set("theme", theme);
   if (pair(ink) !== pair(BLUE)) params.set("ink", pair(ink));
+  if (pair(ink2) !== pair(ink)) params.set("ink2", pair(ink2));
   if (shape.some(Boolean)) params.set("shape", pair(shape));
   url.hash = params.toString();
   return url.href;
@@ -178,10 +183,11 @@ export function wishFrom(hash) {
     const text = params.get(key) ?? "";
     if (/^\d{1,2}$/.test(text) && +text >= min && +text <= max) mutations[trait] = +text;
   }
+  const parseInk = (text) => parsePair(text, (hue, strength) => hue >= 0 && hue < 360 && strength >= 0 && strength <= 100);
   const named = params.get("ink");
-  const ink = Object.hasOwn(NAMED_INKS, named)
-    ? NAMED_INKS[named]
-    : parsePair(named, (hue, strength) => hue >= 0 && hue < 360 && strength >= 0 && strength <= 100) ?? BLUE;
+  const ink = Object.hasOwn(NAMED_INKS, named) ? NAMED_INKS[named] : parseInk(named) ?? BLUE;
+  // Links without a second ink have one plain color.
+  const ink2 = parseInk(params.get("ink2")) ?? ink;
   const theme = Object.hasOwn(THEMES, params.get("theme")) ? params.get("theme") : "winter";
-  return { to, message: (params.get("msg") ?? "").trim().slice(0, MAX_MESSAGE), theme, ink, shape, mutations };
+  return { to, message: (params.get("msg") ?? "").trim().slice(0, MAX_MESSAGE), theme, ink, ink2, shape, mutations };
 }

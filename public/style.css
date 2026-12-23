@@ -13,6 +13,7 @@
   --hue: 254;
   --strength: 69;
   --ink: oklch(0.38 calc(var(--strength) * 0.0014) var(--hue));
+  --ink2: oklch(0.38 calc(var(--strength2, var(--strength)) * 0.0014) var(--hue2, var(--hue)));
   --deep: oklch(0.28 calc(var(--strength) * 0.001) var(--hue));
   --wash: oklch(0.46 calc(var(--strength) * 0.001) var(--hue));
   --tint: color-mix(in srgb, var(--ink) 8%, var(--paper));
@@ -56,7 +57,8 @@ main {
 
 .print { aspect-ratio: 1; width: min(100%, 82svh); justify-self: center; position: relative; }
 .print svg { position: absolute; inset: 0; width: 100%; height: 100%; }
-.wash rect { fill: var(--ink); }
+.wash stop { stop-color: var(--ink); }
+.wash stop + stop { stop-color: var(--ink2); }
 #flake { padding: 11%; fill: none; stroke: var(--crystal); stroke-linecap: round; stroke-linejoin: round; }
 #flake .plate { fill: var(--crystal); fill-opacity: 0.22; }
 
@@ -131,7 +133,8 @@ legend { padding: 0 0 0.3rem; }
 .dot.held { transform: scale(1.2); }
 .dot:has(:focus-visible) { outline: 3px solid #fff; outline-offset: 3px; }
 .dot input { position: absolute; inset: 0; height: 100%; margin: 0; opacity: 0; pointer-events: none; }
-#ink { border: 0.35rem solid #fff; background: var(--ink); }
+#ink, #ink2 { border: 0.35rem solid #fff; background: var(--ink); }
+#ink2 { --size: 2.2rem; border-width: 0.3rem; background: var(--ink2); }
 #shape { --size: 2.3rem; background: #fff; }
 #shape svg { display: block; fill: none; stroke: var(--ink); stroke-width: 2.4; stroke-linecap: round; }
 

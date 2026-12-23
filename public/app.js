@@ -23,7 +23,14 @@ function setValues(changes) {
   for (const [name, value] of Object.entries(changes)) form.elements[name].value = value;
 }
 
-const setInk = ([hue, strength]) => setValues({ hue, strength });
+const getInks = () => ({ ink: values("hue", "strength"), ink2: values("hue2", "strength2") });
+
+function setInks({ ink, ink2 }) {
+  setValues({ hue: ink[0], strength: ink[1], hue2: ink2[0], strength2: ink2[1] });
+}
+
+// The place of an ink on the dial, where 100 is the edge.
+const placeOf = ([hue, strength]) => [strength * Math.sin(radians(hue - RED)), strength * Math.cos(radians(hue - RED))];
 
 // The arrow keys and the pointer can leave the round dial, so the dot stops at the edge.
 function setShape([x, y]) {
@@ -60,14 +67,12 @@ function drawForm() {
   const name = to.value.trim() || to.placeholder;
   draw(name, mutationsFor(name, values("x", "y")), "morph");
   $("intro").textContent = t("intro", name);
-  const [x, y] = values("x", "y");
-  const [hue, strength] = values("hue", "strength");
-  placeDot($("shape"), x, y);
-  placeDot($("ink"), strength * Math.sin(radians(hue - RED)), strength * Math.cos(radians(hue - RED)));
+  placeDot($("shape"), values("x", "y"));
+  for (const [id, ink] of Object.entries(getInks())) placeDot($(id), placeOf(ink));
   updateAddress();
 }
 
-function placeDot(dot, x, y) {
+function placeDot(dot, [x, y]) {
   dot.style.setProperty("--x", x / 100);
   dot.style.setProperty("--y", -y / 100);
 }
@@ -88,7 +93,7 @@ function restoreForm() {
   to.value = saved.to;
   msg.value = saved.message;
   form.elements.theme.value = saved.theme;
-  setInk(saved.ink);
+  setInks(saved);
   setShape(saved.shape);
 }
 
@@ -104,10 +109,11 @@ function show(motion = "slow") {
   const wish = history.state?.editing ? null : wishFrom(location.hash);
   form.hidden = Boolean(wish);
   $("wish").hidden = !wish;
-  const { ink, theme } = wish ?? { ink: values("hue", "strength"), theme: form.elements.theme.value };
+  const { ink, ink2, theme } = wish ?? { ...getInks(), theme: form.elements.theme.value };
   root.dataset.theme = theme;
-  root.style.setProperty("--hue", ink[0]);
-  root.style.setProperty("--strength", ink[1]);
+  for (const [name, value] of Object.entries({ hue: ink[0], strength: ink[1], hue2: ink2[0], strength2: ink2[1] })) {
+    root.style.setProperty(`--${name}`, value);
+  }
   msg.placeholder = t(`${theme}Example`);
   document.title = wish ? t("flakeFor", wish.to) : t("pageTitle");
   if (!wish) return drawForm();
@@ -118,7 +124,7 @@ function show(motion = "slow") {
 
 const link = () =>
   linkFor(location.href, {
-    to: to.value.trim(), message: msg.value.trim(), theme: form.elements.theme.value, ink: values("hue", "strength"), shape: values("x", "y"),
+    to: to.value.trim(), message: msg.value.trim(), theme: form.elements.theme.value, ...getInks(), shape: values("x", "y"),
   });
 
 function valid() {
@@ -145,13 +151,23 @@ function nearestDot(event) {
     const box = dot.getBoundingClientRect();
     return Math.hypot(event.clientX - box.left - box.width / 2, event.clientY - box.top - box.height / 2);
   };
-  return distance($("shape")) <= distance($("ink")) ? $("shape") : $("ink");
+  // The topmost dot comes first, so it wins when dots share a place.
+  return [$("shape"), $("ink2"), $("ink")].reduce((best, dot) => (distance(dot) < distance(best) ? dot : best));
+}
+
+// A ring that comes close to the other ring takes its color, which gives one plain color.
+function inkAt([x, y], other) {
+  const [otherX, otherY] = placeOf(other);
+  if (Math.hypot(x - otherX, y - otherY) < 10) return other;
+  return [Math.round((Math.atan2(x, y) * 180) / Math.PI + RED + 360) % 360, Math.min(100, Math.round(Math.hypot(x, y)))];
 }
 
 function drag(event) {
-  const [x, y] = pointOn(event);
-  if (held === $("shape")) setShape([x, y]);
-  else setInk([Math.round((Math.atan2(x, y) * 180) / Math.PI + RED + 360) % 360, Math.min(100, Math.round(Math.hypot(x, y)))]);
+  const point = pointOn(event);
+  const inks = getInks();
+  if (held === $("shape")) setShape(point);
+  else if (held === $("ink")) setInks({ ...inks, ink: inkAt(point, inks.ink2) });
+  else setInks({ ...inks, ink2: inkAt(point, inks.ink) });
   status.textContent = "";
   show("morph");
 }
@@ -180,7 +196,7 @@ $("lang").addEventListener("change", (event) => {
 
 form.addEventListener("input", (event) => {
   to.setCustomValidity("");
-  if (event.target.name === "theme") setInk(THEMES[event.target.value]);
+  if (event.target.name === "theme") setInks(THEMES[event.target.value]);
   setShape(values("x", "y"));
   if (event.target === msg) updateAddress();
   else show("morph");
@@ -221,7 +237,7 @@ addEventListener("hashchange", () => {
   restoreForm();
   show();
 });
-setInk(THEMES[form.elements.theme.value]);
+setInks(THEMES[form.elements.theme.value]);
 restoreForm();
 translate();
 show();

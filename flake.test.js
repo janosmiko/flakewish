@@ -55,7 +55,7 @@ test("every arm stays inside its own 60 degree sector and the frame", () => {
 });
 
 test("a wish survives the link", () => {
-  const wish = { to: "Őrs & Zoé #1", message: "Boldog karácsonyt!\n100% + <b>love</b> 🎄", theme: "newyear", ink: [323, 81], shape: [40, -20] };
+  const wish = { to: "Őrs & Zoé #1", message: "Boldog karácsonyt!\n100% + <b>love</b> 🎄", theme: "newyear", ink: [323, 81], ink2: [40, 0], shape: [40, -20] };
   const url = new URL(linkFor("https://example.com/", wish));
   assert.deepEqual(wishFrom(url.hash), { ...wish, mutations: mutationsFor(wish.to, wish.shape) });
   assert.equal(url.search, "");
@@ -71,11 +71,12 @@ test("a bad link gives no wish, and long text is cut", () => {
 
 test("an old link and a link with bad options still open", () => {
   const plain = wishFrom("#to=A&msg=x");
-  assert.deepEqual({ ...plain, mutations: 0 }, { to: "A", message: "x", theme: "winter", ink: THEMES.winter, shape: [0, 0], mutations: 0 });
+  assert.deepEqual({ ...plain, mutations: 0 }, { to: "A", message: "x", theme: "winter", ink: THEMES.winter.ink, ink2: THEMES.winter.ink, shape: [0, 0], mutations: 0 });
   assert.deepEqual(flakeFor("A", plain.mutations), flakeFor("A"));
   assert.deepEqual(wishFrom("#to=A&b=9&p=2").mutations, { ...plain.mutations, branches: 9, tip: 2 });
-  assert.deepEqual(wishFrom("#to=A&ink=night").ink, THEMES.newyear);
-  for (const bad of ["ink=url(x)", "ink=360_10", "ink=10_101", "ink=toString", "shape=90_90", "shape=1", "b=99&t=-1&c=1e1&w=&o=1.5", "theme=constructor"]) {
+  const { ink, ink2 } = wishFrom("#to=A&ink=night");
+  assert.deepEqual([ink, ink2], [THEMES.newyear.ink, THEMES.newyear.ink], "an older link keeps one plain color");
+  for (const bad of ["ink=url(x)", "ink=360_10", "ink=10_101", "ink=toString", "ink2=400_10", "ink2=plum", "shape=90_90", "shape=1", "b=99&t=-1&c=1e1&w=&o=1.5", "theme=constructor"]) {
     assert.deepEqual(wishFrom(`#to=A&msg=x&${bad}`), plain, bad);
   }
 });
