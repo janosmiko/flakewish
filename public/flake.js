@@ -7,11 +7,11 @@ const [BLUE, PINE, NIGHT] = [[254, 69], [166, 49], [281, 64]];
 // Older links name their ink.
 const NAMED_INKS = { blue: BLUE, pine: PINE, berry: [10, 100], night: NIGHT, plum: [323, 81], copper: [48, 74] };
 
-// Each theme starts with its own gradient, which goes from ink through ink3 to ink2. The link still carries the inks that the sender chose.
+// Each theme starts with its own gradient, with the main ink between the other two. The link still carries the inks that the sender chose.
 export const THEMES = {
-  winter: { ink: BLUE, ink2: [170, 65], ink3: [215, 70] },
-  xmas: { ink: PINE, ink2: [130, 95], ink3: [147, 80] },
-  newyear: { ink: NIGHT, ink2: [350, 85], ink3: [315, 75] },
+  winter: { ink: BLUE, ink2: [212, 72], ink3: [298, 72] },
+  xmas: { ink: PINE, ink2: [215, 60], ink3: [135, 85] },
+  newyear: { ink: NIGHT, ink2: [245, 70], ink3: [325, 80] },
 };
 
 // Weight is in tenths. Older links set these traits directly with the short keys.
@@ -169,7 +169,7 @@ function parsePair(text, valid) {
 }
 
 /** Builds the wish link. The wish sits in the hash, which browsers never send to the server. */
-export function linkFor(base, { to, message, theme, ink, ink2, ink3, shape }) {
+export function linkFor(base, { to, message, theme, ink, ink2, ink3, shape, lang }) {
   const url = new URL(base);
   url.search = "";
   const params = new URLSearchParams({ to, msg: message });
@@ -180,6 +180,7 @@ export function linkFor(base, { to, message, theme, ink, ink2, ink3, shape }) {
     params.set("ink3", pair(ink3));
   }
   if (shape.some(Boolean)) params.set("shape", pair(shape));
+  params.set("lang", lang);
   url.hash = params.toString();
   return url.href;
 }
@@ -203,5 +204,5 @@ export function wishFrom(hash) {
   // Links from before the third ink go straight from ink to ink2.
   const ink3 = parseInk(params.get("ink3"));
   const theme = Object.hasOwn(THEMES, params.get("theme")) ? params.get("theme") : "winter";
-  return { to, message: (params.get("msg") ?? "").trim().slice(0, MAX_MESSAGE), theme, ink, ink2, ink3, shape, mutations };
+  return { to, message: (params.get("msg") ?? "").trim().slice(0, MAX_MESSAGE), theme, ink, ink2, ink3, shape, lang: params.get("lang") ?? "", mutations };
 }

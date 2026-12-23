@@ -10,7 +10,8 @@ const msg = $("msg");
 const status = $("status");
 const render = createRenderer($("flake"));
 
-let language = languageFor([savedLanguage(), ...navigator.languages]);
+let ownLanguage = languageFor([savedLanguage(), ...navigator.languages]);
+let language = ownLanguage;
 let saving = 0;
 
 // The angle of a hue on the dial. Red is at the top, as in style.css.
@@ -57,7 +58,7 @@ function savedLanguage() {
 
 function saveLanguage() {
   try {
-    localStorage.setItem("language", language);
+    localStorage.setItem("language", ownLanguage);
   } catch {
     // The choice then lasts for this visit only.
   }
@@ -103,7 +104,9 @@ function restoreForm() {
   setShape(saved.shape);
 }
 
+// A wish opens in the language of its sender.
 function translate() {
+  language = languageFor([wishFrom(location.hash)?.lang ?? "", ownLanguage]);
   root.lang = language;
   $("lang").value = language;
   for (const el of document.querySelectorAll("[data-i18n]")) el.textContent = t(el.dataset.i18n);
@@ -119,6 +122,7 @@ function show(motion = "slow") {
   const inks = wish ?? getInks();
   const theme = wish?.theme ?? form.elements.theme.value;
   root.dataset.theme = theme;
+  root.classList.toggle("two-inks", !inks.ink3);
   for (const [id, names] of Object.entries(INKS)) {
     for (const [i, name] of names.entries()) root.style.setProperty(`--${name}`, inks[id]?.[i] ?? "");
   }
@@ -132,7 +136,7 @@ function show(motion = "slow") {
 
 const link = () =>
   linkFor(location.href, {
-    to: to.value.trim(), message: msg.value.trim(), theme: form.elements.theme.value, ...getInks(), shape: values("x", "y"),
+    to: to.value.trim(), message: msg.value.trim(), theme: form.elements.theme.value, ...getInks(), shape: values("x", "y"), lang: language,
   });
 
 function valid() {
@@ -208,8 +212,13 @@ dial.addEventListener("focusin", () => {
 });
 
 $("lang").addEventListener("change", (event) => {
-  language = event.target.value;
+  ownLanguage = event.target.value;
   saveLanguage();
+  if (wishFrom(location.hash)) {
+    const params = new URLSearchParams(location.hash.slice(1));
+    params.set("lang", ownLanguage);
+    history.replaceState(history.state, "", `#${params}`);
+  }
   translate();
   show("morph");
 });
@@ -256,6 +265,7 @@ if (navigator.share) {
 
 addEventListener("hashchange", () => {
   restoreForm();
+  translate();
   show();
 });
 setInks(THEMES[form.elements.theme.value]);

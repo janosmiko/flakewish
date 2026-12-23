@@ -55,7 +55,7 @@ test("every arm stays inside its own 60 degree sector and the frame", () => {
 });
 
 test("a wish survives the link", () => {
-  const wish = { to: "Őrs & Zoé #1", message: "Boldog karácsonyt!\n100% + <b>love</b> 🎄", theme: "newyear", ink: [323, 81], ink2: [40, 0], ink3: [90, 55], shape: [40, -20] };
+  const wish = { to: "Őrs & Zoé #1", message: "Boldog karácsonyt!\n100% + <b>love</b> 🎄", theme: "newyear", ink: [323, 81], ink2: [40, 0], ink3: [90, 55], shape: [40, -20], lang: "hu" };
   const url = new URL(linkFor("https://example.com/", wish));
   assert.deepEqual(wishFrom(url.hash), { ...wish, mutations: mutationsFor(wish.to, wish.shape) });
   assert.equal(url.search, "");
@@ -71,7 +71,7 @@ test("a bad link gives no wish, and long text is cut", () => {
 
 test("an old link and a link with bad options still open", () => {
   const plain = wishFrom("#to=A&msg=x");
-  assert.deepEqual({ ...plain, mutations: 0 }, { to: "A", message: "x", theme: "winter", ink: THEMES.winter.ink, ink2: THEMES.winter.ink, ink3: null, shape: [0, 0], mutations: 0 });
+  assert.deepEqual({ ...plain, mutations: 0 }, { to: "A", message: "x", theme: "winter", ink: THEMES.winter.ink, ink2: THEMES.winter.ink, ink3: null, shape: [0, 0], lang: "", mutations: 0 });
   assert.deepEqual(flakeFor("A", plain.mutations), flakeFor("A"));
   assert.deepEqual(wishFrom("#to=A&b=9&p=2").mutations, { ...plain.mutations, branches: 9, tip: 2 });
   const { ink, ink2 } = wishFrom("#to=A&ink=night");
@@ -112,6 +112,7 @@ test("the browser language picks the page language", () => {
   assert.equal(languageFor(["hu-HU", "en"]), "hu");
   assert.equal(languageFor(["ja", "de-AT"]), "de");
   assert.equal(languageFor(["ja"]), "en");
+  assert.equal(languageFor(["constructor", "", "fr"]), "fr");
 });
 
 test("every ink on the dial is readable on the tinted controls and under the crystal", () => {
@@ -180,6 +181,12 @@ test("twigs stay on their branch when a new change interrupts the last one", () 
     }
   }
   assert.ok(checked > 200);
+});
+
+test("each theme starts with the main ink between the other two", () => {
+  for (const [theme, { ink, ink2, ink3 }] of Object.entries(THEMES)) {
+    assert.ok((ink[0] - ink2[0]) * (ink3[0] - ink[0]) > 0, theme);
+  }
 });
 
 test("the main ink turns the other inks with it", () => {

@@ -58,10 +58,13 @@ main {
 
 .print { aspect-ratio: 1; width: min(100%, 82svh); justify-self: center; position: relative; }
 .print svg { position: absolute; inset: 0; width: 100%; height: 100%; }
-.wash stop { stop-color: var(--ink); }
-/* Without a third ink, the middle is the plain mix of the other two. */
-.wash stop:nth-child(2) { stop-color: var(--ink3, color-mix(in srgb, var(--ink), var(--ink2))); }
-.wash stop:nth-child(3) { stop-color: var(--ink2); }
+.wash stop { stop-color: var(--ink2); }
+.wash stop:nth-child(2) { stop-color: var(--ink); }
+.wash stop:nth-child(3) { stop-color: var(--ink3); }
+/* Older links have two inks, with the main ink first. */
+.two-inks .wash stop { stop-color: var(--ink); }
+.two-inks .wash stop:nth-child(2) { stop-color: color-mix(in srgb, var(--ink), var(--ink2)); }
+.two-inks .wash stop:nth-child(3) { stop-color: var(--ink2); }
 #flake { padding: 11%; fill: none; stroke: var(--crystal); stroke-linecap: round; stroke-linejoin: round; }
 #flake .plate { fill: var(--crystal); fill-opacity: 0.22; }
 
