@@ -1,4 +1,4 @@
-import { flakeFor, linkFor, mutationsFor, wishFrom, THEMES } from "./flake.js";
+import { flakeFor, linkFor, mutationsFor, turnInks, wishFrom, THEMES } from "./flake.js";
 import { LANGUAGES, languageFor } from "./i18n.js";
 import { createRenderer } from "./render.js";
 
@@ -23,10 +23,12 @@ function setValues(changes) {
   for (const [name, value] of Object.entries(changes)) form.elements[name].value = value;
 }
 
-const getInks = () => ({ ink: values("hue", "strength"), ink2: values("hue2", "strength2") });
+const INKS = { ink: ["hue", "strength"], ink2: ["hue2", "strength2"], ink3: ["hue3", "strength3"] };
 
-function setInks({ ink, ink2 }) {
-  setValues({ hue: ink[0], strength: ink[1], hue2: ink2[0], strength2: ink2[1] });
+const getInks = () => Object.fromEntries(Object.entries(INKS).map(([id, names]) => [id, values(...names)]));
+
+function setInks(inks) {
+  for (const [id, [hue, strength]] of Object.entries(INKS)) setValues({ [hue]: inks[id][0], [strength]: inks[id][1] });
 }
 
 // The place of an ink on the dial, where 100 is the edge.
@@ -39,6 +41,10 @@ function setShape([x, y]) {
 }
 
 const t = (key, name) => LANGUAGES[language][key].replace("{name}", () => name);
+
+// A new name and wish for each page load. A change of language or theme keeps the same place in the list.
+const luck = { name: Math.random(), wish: Math.random() };
+const example = (key, share) => LANGUAGES[language][key][Math.floor(share * LANGUAGES[language][key].length)];
 
 // Storage access throws when the browser blocks site data.
 function savedLanguage() {
@@ -63,9 +69,9 @@ function draw(name, changes, motion) {
   render([...arm, ...centre], motion);
 }
 
-function drawForm() {
+function drawForm(motion) {
   const name = to.value.trim() || to.placeholder;
-  draw(name, mutationsFor(name, values("x", "y")), "morph");
+  draw(name, mutationsFor(name, values("x", "y")), motion);
   $("intro").textContent = t("intro", name);
   placeDot($("shape"), values("x", "y"));
   for (const [id, ink] of Object.entries(getInks())) placeDot($(id), placeOf(ink));
@@ -93,7 +99,7 @@ function restoreForm() {
   to.value = saved.to;
   msg.value = saved.message;
   form.elements.theme.value = saved.theme;
-  setInks(saved);
+  setInks({ ...saved, ink3: saved.ink3 ?? saved.ink2 });
   setShape(saved.shape);
 }
 
@@ -102,6 +108,7 @@ function translate() {
   $("lang").value = language;
   for (const el of document.querySelectorAll("[data-i18n]")) el.textContent = t(el.dataset.i18n);
   for (const el of document.querySelectorAll("[data-label]")) el.setAttribute("aria-label", t(el.dataset.label));
+  to.placeholder = example("names", luck.name);
   status.textContent = "";
 }
 
@@ -109,14 +116,15 @@ function show(motion = "slow") {
   const wish = history.state?.editing ? null : wishFrom(location.hash);
   form.hidden = Boolean(wish);
   $("wish").hidden = !wish;
-  const { ink, ink2, theme } = wish ?? { ...getInks(), theme: form.elements.theme.value };
+  const inks = wish ?? getInks();
+  const theme = wish?.theme ?? form.elements.theme.value;
   root.dataset.theme = theme;
-  for (const [name, value] of Object.entries({ hue: ink[0], strength: ink[1], hue2: ink2[0], strength2: ink2[1] })) {
-    root.style.setProperty(`--${name}`, value);
+  for (const [id, names] of Object.entries(INKS)) {
+    for (const [i, name] of names.entries()) root.style.setProperty(`--${name}`, inks[id]?.[i] ?? "");
   }
-  msg.placeholder = t(`${theme}Example`);
+  msg.placeholder = example(`${theme}Examples`, luck.wish);
   document.title = wish ? t("flakeFor", wish.to) : t("pageTitle");
-  if (!wish) return drawForm();
+  if (!wish) return drawForm(motion === "slow" ? "morph" : motion);
   $("wish-to").textContent = t(`${theme}For`, wish.to);
   $("wish-message").textContent = wish.message;
   draw(wish.to, wish.mutations, motion);
@@ -137,6 +145,8 @@ for (const [code, texts] of Object.entries(LANGUAGES)) $("lang").append(new Opti
 // The range inputs in each dot stay in place for keyboards and screen readers.
 const dial = document.querySelector(".dial");
 let held = null;
+// The other inks turn with the main ink from where they were when the change started. Small steps would add up rounding errors.
+let inksBefore = getInks();
 
 // The place of the pointer from the middle of the dial, where 100 is the edge. A dot travels over 84% of the dial, as in style.css.
 function pointOn(event) {
@@ -146,35 +156,41 @@ function pointOn(event) {
   return [x, y];
 }
 
-function nearestDot(event) {
+function dotFor(event) {
+  const pressed = event.target.closest(".dot");
+  if (pressed) return pressed;
   const distance = (dot) => {
     const box = dot.getBoundingClientRect();
     return Math.hypot(event.clientX - box.left - box.width / 2, event.clientY - box.top - box.height / 2);
   };
-  // The topmost dot comes first, so it wins when dots share a place.
-  return [$("shape"), $("ink2"), $("ink")].reduce((best, dot) => (distance(dot) < distance(best) ? dot : best));
+  return [...dial.querySelectorAll(".dot")].reduce((best, dot) => (distance(dot) < distance(best) ? dot : best));
 }
 
-// A ring that comes close to the other ring takes its color, which gives one plain color.
-function inkAt([x, y], other) {
-  const [otherX, otherY] = placeOf(other);
-  if (Math.hypot(x - otherX, y - otherY) < 10) return other;
-  return [Math.round((Math.atan2(x, y) * 180) / Math.PI + RED + 360) % 360, Math.min(100, Math.round(Math.hypot(x, y)))];
+const inkAt = ([x, y]) =>
+  [Math.round((Math.atan2(x, y) * 180) / Math.PI + RED + 360) % 360, Math.min(100, Math.round(Math.hypot(x, y)))];
+
+// A small ring that comes close to another ring takes its color, which makes a plain color easy.
+function closeInk([x, y], others) {
+  return others.find((other) => Math.hypot(x - placeOf(other)[0], y - placeOf(other)[1]) < 10);
 }
 
 function drag(event) {
   const point = pointOn(event);
-  const inks = getInks();
   if (held === $("shape")) setShape(point);
-  else if (held === $("ink")) setInks({ ...inks, ink: inkAt(point, inks.ink2) });
-  else setInks({ ...inks, ink2: inkAt(point, inks.ink) });
+  else if (held === $("ink")) setInks(turnInks(inksBefore, inkAt(point)));
+  else {
+    const inks = getInks();
+    const others = Object.keys(inks).filter((id) => id !== held.id).map((id) => inks[id]);
+    setInks({ ...inks, [held.id]: closeInk(point, others) ?? inkAt(point) });
+  }
   status.textContent = "";
-  show("morph");
+  show("drag");
 }
 
 dial.addEventListener("pointerdown", (event) => {
   if (event.button !== 0 || !event.isPrimary) return;
-  held = nearestDot(event);
+  held = dotFor(event);
+  inksBefore = getInks();
   held.classList.add("held");
   dial.setPointerCapture(event.pointerId);
   drag(event);
@@ -185,6 +201,10 @@ dial.addEventListener("pointermove", (event) => {
 dial.addEventListener("lostpointercapture", () => {
   held?.classList.remove("held");
   held = null;
+  inksBefore = getInks();
+});
+dial.addEventListener("focusin", () => {
+  inksBefore = getInks();
 });
 
 $("lang").addEventListener("change", (event) => {
@@ -197,6 +217,7 @@ $("lang").addEventListener("change", (event) => {
 form.addEventListener("input", (event) => {
   to.setCustomValidity("");
   if (event.target.name === "theme") setInks(THEMES[event.target.value]);
+  if (INKS.ink.includes(event.target.name)) setInks(turnInks(inksBefore, values(...INKS.ink)));
   setShape(values("x", "y"));
   if (event.target === msg) updateAddress();
   else show("morph");

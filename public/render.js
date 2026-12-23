@@ -7,6 +7,7 @@ const TIMING = {
   slow: { spread: 3000, duration: 1100 },
   quick: { spread: 500, duration: 450 },
   morph: { spread: 0, duration: 380 },
+  drag: { spread: 0, duration: 120 },
 };
 
 const easeOut = (p) => 1 - (1 - p) ** 3;
@@ -86,6 +87,7 @@ export function createRenderer(svg) {
   let shown = new Map();
   let widths = new Map();
   let frame = 0;
+  let clock = 0;
 
   function paint() {
     const outlines = new Map();
@@ -103,15 +105,18 @@ export function createRenderer(svg) {
 
   /** Changes the snowflake on screen into the given shapes. "slow" grows it again from nothing. */
   return function render(shapes, motion) {
+    const running = frame !== 0;
     cancelAnimationFrame(frame);
     if (motion === "slow") shown = new Map();
-    const { spread, duration } = TIMING[motion === "morph" && shown.size === 0 ? "quick" : motion];
+    const { spread, duration } = TIMING[motion !== "slow" && shown.size === 0 ? "quick" : motion];
     const moves = plan(shown, shapes, spread);
     const oldWidths = widths;
     const newWidths = new Map(shapes.map(({ key, width }) => [groupOf(key), width]));
-    const start = performance.now();
+    // A drag brings a new change before each frame. Time goes on from the last frame, or the snowflake stays frozen until the drag stops.
+    const start = running ? clock : performance.now();
 
     const tick = (now) => {
+      clock = now;
       const elapsed = calm.matches ? Infinity : Math.max(0, now - start);
       const result = step(moves, elapsed, duration);
       shown = result.shown;
@@ -121,8 +126,9 @@ export function createRenderer(svg) {
         return [group, mix(oldWidths.get(group) ?? target, target, p)];
       }));
       paint();
-      if (!result.done) frame = requestAnimationFrame(tick);
+      frame = result.done ? 0 : requestAnimationFrame(tick);
     };
-    tick(start);
+    if (running) frame = requestAnimationFrame(tick);
+    else tick(start);
   };
 }

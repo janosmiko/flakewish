@@ -30,7 +30,7 @@
           <feTurbulence type="fractalNoise" baseFrequency="0.014 0.034" numOctaves="2" seed="4"/>
           <feDisplacementMap in="SourceGraphic" scale="34" xChannelSelector="R" yChannelSelector="G"/>
         </filter>
-        <linearGradient id="gradient" x2="1" y2="1"><stop offset="0.1"/><stop offset="0.9"/></linearGradient>
+        <linearGradient id="gradient" x2="1" y2="1"><stop offset="0.1"/><stop offset="0.5"/><stop offset="0.9"/></linearGradient>
         <rect x="16" y="16" width="368" height="368" fill="url(#gradient)" filter="url(#brush)"/>
       </svg>
       <svg class="decor xmas" viewBox="0 0 400 400" aria-hidden="true">
@@ -64,6 +64,10 @@
           <div class="dot" id="ink2">
             <input type="range" name="hue2" min="0" max="359" data-label="hue2">
             <input type="range" name="strength2" min="0" max="100" data-label="strength2">
+          </div>
+          <div class="dot" id="ink3">
+            <input type="range" name="hue3" min="0" max="359" data-label="hue3">
+            <input type="range" name="strength3" min="0" max="100" data-label="strength3">
           </div>
           <div class="dot" id="shape">
             <svg viewBox="-16 -16 32 32" aria-hidden="true"><path d="M0-9V9M-7.8-4.5 7.8 4.5M-7.8 4.5 7.8-4.5"/></svg>

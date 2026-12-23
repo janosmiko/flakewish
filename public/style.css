@@ -14,6 +14,7 @@
   --strength: 69;
   --ink: oklch(0.38 calc(var(--strength) * 0.0014) var(--hue));
   --ink2: oklch(0.38 calc(var(--strength2, var(--strength)) * 0.0014) var(--hue2, var(--hue)));
+  --ink3: oklch(0.38 calc(var(--strength3) * 0.0014) var(--hue3));
   --deep: oklch(0.28 calc(var(--strength) * 0.001) var(--hue));
   --wash: oklch(0.46 calc(var(--strength) * 0.001) var(--hue));
   --tint: color-mix(in srgb, var(--ink) 8%, var(--paper));
@@ -29,7 +30,7 @@
 
 /* The whole editor fits in a low laptop window without a scroll. */
 @media (min-width: 52.01rem) {
-  html { font-size: clamp(85%, 1.6svh, 100%); }
+  html { font-size: clamp(80%, 1.6svh, 100%); }
   form .actions p { flex: 1 1 11rem; align-self: center; line-height: 1.35; }
 }
 
@@ -48,7 +49,7 @@ body {
 main {
   width: min(100%, 78rem);
   margin: auto;
-  padding: clamp(0.25rem, 1.5svh, 1.5rem) clamp(1rem, 3vw, 2.5rem);
+  padding: clamp(0.25rem, 1svh, 1.5rem) clamp(1rem, 3vw, 2.5rem);
   display: grid;
   grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr);
   gap: clamp(1.5rem, 5vw, 4.5rem);
@@ -58,7 +59,9 @@ main {
 .print { aspect-ratio: 1; width: min(100%, 82svh); justify-self: center; position: relative; }
 .print svg { position: absolute; inset: 0; width: 100%; height: 100%; }
 .wash stop { stop-color: var(--ink); }
-.wash stop + stop { stop-color: var(--ink2); }
+/* Without a third ink, the middle is the plain mix of the other two. */
+.wash stop:nth-child(2) { stop-color: var(--ink3, color-mix(in srgb, var(--ink), var(--ink2))); }
+.wash stop:nth-child(3) { stop-color: var(--ink2); }
 #flake { padding: 11%; fill: none; stroke: var(--crystal); stroke-linecap: round; stroke-linejoin: round; }
 #flake .plate { fill: var(--crystal); fill-opacity: 0.22; }
 
@@ -133,8 +136,9 @@ legend { padding: 0 0 0.3rem; }
 .dot.held { transform: scale(1.2); }
 .dot:has(:focus-visible) { outline: 3px solid #fff; outline-offset: 3px; }
 .dot input { position: absolute; inset: 0; height: 100%; margin: 0; opacity: 0; pointer-events: none; }
-#ink, #ink2 { border: 0.35rem solid #fff; background: var(--ink); }
-#ink2 { --size: 2.2rem; border-width: 0.3rem; background: var(--ink2); }
+#ink { --size: 3.2rem; border: 0.4rem solid #fff; background: var(--ink); }
+#ink2, #ink3 { --size: 1.9rem; border: 0.25rem solid #fff; background: var(--ink2); }
+#ink3 { background: var(--ink3); }
 #shape { --size: 2.3rem; background: #fff; }
 #shape svg { display: block; fill: none; stroke: var(--ink); stroke-width: 2.4; stroke-linecap: round; }
 
@@ -160,16 +164,10 @@ button:hover, .button:hover, #share:hover { background: var(--deep); color: var(
 [data-theme="xmas"] #wish h1, [data-theme="newyear"] #wish h1 { font-size: clamp(3rem, 5.5vw, 4.8rem); }
 #wish-message { margin: 1.5rem 0 2.5rem; font-size: 1.6rem; white-space: pre-line; overflow-wrap: anywhere; }
 
-footer { padding: 0.25rem 1.5rem clamp(0.5rem, 1.5svh, 1.5rem); text-align: center; font-size: 1.05rem; }
+footer { padding: 0 1.5rem clamp(0.25rem, 1.2svh, 1.5rem); text-align: center; font-size: 1.05rem; }
 footer a { color: var(--ink); }
 :focus-visible { outline: 3px solid var(--wash); outline-offset: 4px; }
 #to:focus-visible { margin-bottom: -4px; border-bottom-width: 7px; outline: none; }
-
-@media (min-width: 52.01rem) {
-  body { grid-template-rows: auto 1fr; }
-  header, footer { grid-area: 1 / 1; }
-  footer { justify-self: start; align-self: center; padding: 0.75rem clamp(1rem, 3vw, 2.5rem) 0; }
-}
 
 @media (max-width: 52rem) {
   html { scroll-padding-top: 40svh; }

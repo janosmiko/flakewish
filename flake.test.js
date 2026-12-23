@@ -2,9 +2,9 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { createHash } from "node:crypto";
 import { readFileSync } from "node:fs";
-import { flakeFor, linkFor, mutationsFor, wishFrom, MAX_MESSAGE, MUTATORS, THEMES } from "./public/flake.js";
+import { flakeFor, linkFor, mutationsFor, turnInks, wishFrom, MAX_MESSAGE, MUTATORS, THEMES } from "./public/flake.js";
 import { LANGUAGES, languageFor } from "./public/i18n.js";
-import { plan, step } from "./public/render.js";
+import { createRenderer, plan, step } from "./public/render.js";
 
 const NAMES = ["Anna", "Őrs Bűvös", "李雷", "Мария", "O'Brien", "x", "🎄", ...Array.from({ length: 300 }, (_, i) => `name ${i}`)];
 
@@ -55,7 +55,7 @@ test("every arm stays inside its own 60 degree sector and the frame", () => {
 });
 
 test("a wish survives the link", () => {
-  const wish = { to: "Őrs & Zoé #1", message: "Boldog karácsonyt!\n100% + <b>love</b> 🎄", theme: "newyear", ink: [323, 81], ink2: [40, 0], shape: [40, -20] };
+  const wish = { to: "Őrs & Zoé #1", message: "Boldog karácsonyt!\n100% + <b>love</b> 🎄", theme: "newyear", ink: [323, 81], ink2: [40, 0], ink3: [90, 55], shape: [40, -20] };
   const url = new URL(linkFor("https://example.com/", wish));
   assert.deepEqual(wishFrom(url.hash), { ...wish, mutations: mutationsFor(wish.to, wish.shape) });
   assert.equal(url.search, "");
@@ -71,12 +71,12 @@ test("a bad link gives no wish, and long text is cut", () => {
 
 test("an old link and a link with bad options still open", () => {
   const plain = wishFrom("#to=A&msg=x");
-  assert.deepEqual({ ...plain, mutations: 0 }, { to: "A", message: "x", theme: "winter", ink: THEMES.winter.ink, ink2: THEMES.winter.ink, shape: [0, 0], mutations: 0 });
+  assert.deepEqual({ ...plain, mutations: 0 }, { to: "A", message: "x", theme: "winter", ink: THEMES.winter.ink, ink2: THEMES.winter.ink, ink3: null, shape: [0, 0], mutations: 0 });
   assert.deepEqual(flakeFor("A", plain.mutations), flakeFor("A"));
   assert.deepEqual(wishFrom("#to=A&b=9&p=2").mutations, { ...plain.mutations, branches: 9, tip: 2 });
   const { ink, ink2 } = wishFrom("#to=A&ink=night");
   assert.deepEqual([ink, ink2], [THEMES.newyear.ink, THEMES.newyear.ink], "an older link keeps one plain color");
-  for (const bad of ["ink=url(x)", "ink=360_10", "ink=10_101", "ink=toString", "ink2=400_10", "ink2=plum", "shape=90_90", "shape=1", "b=99&t=-1&c=1e1&w=&o=1.5", "theme=constructor"]) {
+  for (const bad of ["ink=url(x)", "ink=360_10", "ink=10_101", "ink=toString", "ink2=400_10", "ink2=plum", "ink3=360_10", "shape=90_90", "shape=1", "b=99&t=-1&c=1e1&w=&o=1.5", "theme=constructor"]) {
     assert.deepEqual(wishFrom(`#to=A&msg=x&${bad}`), plain, bad);
   }
 });
@@ -96,7 +96,12 @@ test("every language has every text", () => {
     assert.deepEqual(Object.keys(texts).sort(), keys, code);
     assert.ok(texts.flakeFor.includes("{name}") && texts.intro.includes("{name}"), code);
     for (const theme of Object.keys(THEMES)) {
-      assert.ok(texts[`${theme}For`].includes("{name}") && texts[`${theme}Example`], `${code} ${theme}`);
+      assert.ok(texts[`${theme}For`].includes("{name}"), `${code} ${theme}`);
+    }
+  }
+  for (const [code, texts] of Object.entries(LANGUAGES)) {
+    for (const key of ["names", ...Object.keys(THEMES).map((theme) => `${theme}Examples`)]) {
+      assert.ok(texts[key].length >= 4 && new Set(texts[key]).size === texts[key].length, `${code} ${key}`);
     }
   }
   const html = readFileSync(new URL("./public/index.html", import.meta.url), "utf8");
@@ -175,4 +180,45 @@ test("twigs stay on their branch when a new change interrupts the last one", () 
     }
   }
   assert.ok(checked > 200);
+});
+
+test("the main ink turns the other inks with it", () => {
+  const inks = { ink: [350, 50], ink2: [20, 40], ink3: [300, 80] };
+  assert.deepEqual(turnInks(inks, [10, 50]), { ink: [10, 50], ink2: [40, 40], ink3: [320, 80] });
+  assert.deepEqual(turnInks(inks, [330, 100]), { ink: [330, 100], ink2: [0, 80], ink3: [280, 100] });
+  assert.deepEqual(turnInks(inks, [350, 0]), { ink: [350, 0], ink2: [20, 0], ink3: [300, 0] });
+  assert.deepEqual(turnInks({ ...inks, ink: [350, 0] }, [350, 30]).ink2, [20, 30]);
+});
+
+test("the snowflake keeps moving while changes arrive before every frame", (t) => {
+  let now = 0;
+  let frame = null;
+  const element = () => ({ attributes: {}, classList: { add() {} }, appendChild: (child) => child, setAttribute(name, value) { this.attributes[name] = value; } });
+  const elements = [];
+  const fakes = {
+    document: { createElementNS: () => { elements.push(element()); return elements.at(-1); } },
+    matchMedia: () => ({ matches: false }),
+    requestAnimationFrame: (callback) => { frame = callback; return 1; },
+    cancelAnimationFrame: () => { frame = null; },
+  };
+  Object.assign(globalThis, fakes);
+  t.after(() => { for (const name of Object.keys(fakes)) delete globalThis[name]; });
+  t.mock.method(performance, "now", () => now);
+
+  const render = createRenderer(element());
+  const shapes = (centre) => { const { arm, centre: rings } = flakeFor("Anna", { centre }); return [...arm, ...rings]; };
+  const picture = () => elements.map(({ attributes }) => attributes.d).join();
+  // A browser gives the frame the time at which it started, which is before the pointer event.
+  const nextFrame = () => { const callback = frame; frame = null; callback?.(now - 1); };
+  render(shapes(6), "morph");
+  for (let i = 0; i < 60; i++) { now += 16; nextFrame(); }
+
+  let last = picture();
+  for (let i = 1; i <= 20; i++) {
+    now += 16;
+    render(shapes(6 + i), "drag");
+    nextFrame();
+    if (i > 1) assert.notEqual(picture(), last, `frame ${i} is frozen`);
+    last = picture();
+  }
 });

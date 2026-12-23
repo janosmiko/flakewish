@@ -2,16 +2,16 @@ export const MAX_NAME = 40;
 export const MAX_MESSAGE = 280;
 
 // An ink is a hue in degrees and a strength in percent.
-const [BLUE, PINE, NIGHT, PLUM] = [[254, 69], [166, 49], [281, 64], [323, 81]];
+const [BLUE, PINE, NIGHT] = [[254, 69], [166, 49], [281, 64]];
 
 // Older links name their ink.
-const NAMED_INKS = { blue: BLUE, pine: PINE, berry: [10, 100], night: NIGHT, plum: PLUM, copper: [48, 74] };
+const NAMED_INKS = { blue: BLUE, pine: PINE, berry: [10, 100], night: NIGHT, plum: [323, 81], copper: [48, 74] };
 
-// Each theme starts with its own two inks, which make the gradient. The link still carries the inks that the sender chose.
+// Each theme starts with its own gradient, which goes from ink through ink3 to ink2. The link still carries the inks that the sender chose.
 export const THEMES = {
-  winter: { ink: BLUE, ink2: [195, 60] },
-  xmas: { ink: PINE, ink2: [135, 90] },
-  newyear: { ink: NIGHT, ink2: PLUM },
+  winter: { ink: BLUE, ink2: [170, 65], ink3: [215, 70] },
+  xmas: { ink: PINE, ink2: [130, 95], ink3: [147, 80] },
+  newyear: { ink: NIGHT, ink2: [350, 85], ink3: [315, 75] },
 };
 
 // Weight is in tenths. Older links set these traits directly with the short keys.
@@ -152,6 +152,15 @@ export function mutationsFor(name, [x, y]) {
   };
 }
 
+/** Moves the main ink to a new place. The other inks keep their angle to it and their share of its strength. */
+export function turnInks({ ink, ...others }, main) {
+  const turn = ([hue, strength]) => [
+    (hue + main[0] - ink[0] + 360) % 360,
+    ink[1] ? Math.min(100, Math.round((strength * main[1]) / ink[1])) : main[1],
+  ];
+  return { ink: main, ...Object.fromEntries(Object.entries(others).map(([id, other]) => [id, turn(other)])) };
+}
+
 const pair = (values) => values.join("_");
 
 function parsePair(text, valid) {
@@ -160,13 +169,16 @@ function parsePair(text, valid) {
 }
 
 /** Builds the wish link. The wish sits in the hash, which browsers never send to the server. */
-export function linkFor(base, { to, message, theme, ink, ink2, shape }) {
+export function linkFor(base, { to, message, theme, ink, ink2, ink3, shape }) {
   const url = new URL(base);
   url.search = "";
   const params = new URLSearchParams({ to, msg: message });
   if (theme !== "winter") params.set("theme", theme);
   if (pair(ink) !== pair(BLUE)) params.set("ink", pair(ink));
-  if (pair(ink2) !== pair(ink)) params.set("ink2", pair(ink2));
+  if ([ink2, ink3].some((other) => pair(other) !== pair(ink))) {
+    params.set("ink2", pair(ink2));
+    params.set("ink3", pair(ink3));
+  }
   if (shape.some(Boolean)) params.set("shape", pair(shape));
   url.hash = params.toString();
   return url.href;
@@ -188,6 +200,8 @@ export function wishFrom(hash) {
   const ink = Object.hasOwn(NAMED_INKS, named) ? NAMED_INKS[named] : parseInk(named) ?? BLUE;
   // Links without a second ink have one plain color.
   const ink2 = parseInk(params.get("ink2")) ?? ink;
+  // Links from before the third ink go straight from ink to ink2.
+  const ink3 = parseInk(params.get("ink3"));
   const theme = Object.hasOwn(THEMES, params.get("theme")) ? params.get("theme") : "winter";
-  return { to, message: (params.get("msg") ?? "").trim().slice(0, MAX_MESSAGE), theme, ink, ink2, shape, mutations };
+  return { to, message: (params.get("msg") ?? "").trim().slice(0, MAX_MESSAGE), theme, ink, ink2, ink3, shape, mutations };
 }
