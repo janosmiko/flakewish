@@ -5,6 +5,8 @@
 
 A static page that grows a snowflake from a name and sends it as a wish in a link.
 
+Try it: https://flakewish.app
+
 - `make test`: Run the tests
 - `make dev`: Serve the page locally
 - `make deploy`: Publish to Cloudflare Pages
